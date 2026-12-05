@@ -848,6 +848,31 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
   transition: transform 0.25s ease;
 }
 .drawer.open { transform: none; }
+
+/* EBO-8: default (non-fullpage) open stays inside the originating study pane.
+   #graphic is reparented under #viewport-que / #viewport (both position:relative;
+   overflow:hidden). Absolute box + width ≤ pane keeps left-origin panels left and
+   right-origin panels right. 「全頁顯示」 still expands via .pane-fp. */
+.pane > .drawer.drawer-in-pane {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(680px, 100%);
+  max-width: 100%;
+  box-shadow: 8px 0 24px rgba(40, 32, 16, 0.18);
+  /* Snap into the pane — sliding from -104% would briefly paint into the other page. */
+  transition: none;
+  transform: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pane > .drawer.drawer-in-pane.open {
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
 .drawer header {
   display: flex;
   justify-content: space-between;
@@ -1144,6 +1169,29 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
     transform: translateY(104%);
   }
   .drawer.open { transform: none; }
+  /* Pane-scoped drawer: bottom-sheet within the pane; snap (no slide into the other page). */
+  .pane > .drawer.drawer-in-pane {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    transition: none;
+    transform: none;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .pane > .drawer.drawer-in-pane.open {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
   /* flex-basis auto, so the body takes its content's height and only scrolls once the 92% cap hits. */
   .drawer-body { flex: 1 1 auto; min-height: 0; }
   .g-lab { min-width: 80px; }

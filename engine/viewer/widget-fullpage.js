@@ -218,7 +218,10 @@ export function promoteDrawerToFullpage(pane) {
     || srcBody.querySelector(":scope > .sheet-widget")?.dataset.key?.slice(2)
     || "";
   const kids = [...srcBody.childNodes];
-  openPaneFullpage(pane || lastPane, {
+  const side = pane === "que" || pane === "ans"
+    ? pane
+    : (drawer.dataset.pane === "que" || drawer.dataset.pane === "ans" ? drawer.dataset.pane : lastPane);
+  openPaneFullpage(side, {
     title: `${title}（全頁）`,
     mount: (body) => {
       for (const n of kids) body.append(n);

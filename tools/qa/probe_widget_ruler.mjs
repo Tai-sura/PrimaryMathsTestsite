@@ -121,12 +121,14 @@ async function probe(bookId, qid) {
   if (!printRulerBefore) fail(`${bookId}: print ruler did not show before opening widget`);
   else console.log(`[${bookId}] print ruler on`, printRulerBefore);
 
-  // Open widget
+  // Force dual pane, then open widget on QUE (left) so ANS print surface stays free.
+  await page.evaluate(() => document.querySelector('[data-split="both"]')?.click());
+  await sleep(200);
   await page.evaluate(async (q) => {
     const { openGraphicPanel } = await import("/engine/viewer/panel.js");
-    openGraphicPanel(q, `${q}: interactive graphic`);
+    openGraphicPanel(q, `${q}: interactive graphic`, "que");
   }, qid);
-  await sleep(300);
+  await sleep(350);
 
   // Toggle widget ruler (with drawer open, Ruler targets widget sheet)
   await page.click("[data-ruler]");
@@ -139,7 +141,28 @@ async function probe(bookId, qid) {
 
   await page.screenshot({ path: path.join(OUT, `${bookId}-${qid}-ruler-shown.png`) });
 
-  // --- drag / move ---
+  // --- rotate via knob while it is still fully inside the drawer ---
+  const angleBefore = info.angleText;
+  const k0 = info.knob;
+  const g0 = info.grip;
+  await mouse(cdp, "mousePressed", k0.cx, k0.cy);
+  const arc = [];
+  for (let i = 1; i <= 16; i++) {
+    const t = i / 16;
+    const ang = -Math.PI * (15 / 180) * 1.4 * t; // ~ -21° so snap stays near-horizontal
+    const radius = Math.hypot(k0.cx - g0.cx, k0.cy - g0.cy) || 180;
+    arc.push([g0.cx + Math.cos(ang) * radius, g0.cy + Math.sin(ang) * radius]);
+  }
+  for (const [x, y] of arc) await mouse(cdp, "mouseMoved", x, y);
+  const last = arc[arc.length - 1];
+  await mouse(cdp, "mouseReleased", last[0], last[1]);
+  await sleep(200);
+  info = await page.evaluate(rulerInfo());
+  console.log(`[${bookId} ${qid}] rotate`, { before: angleBefore, after: info.angleText, transform: info.transform });
+  if (info.angleText === angleBefore) fail(`${bookId} ${qid}: ruler angle did not change (${angleBefore})`);
+  await page.screenshot({ path: path.join(OUT, `${bookId}-${qid}-ruler-rotated.png`) });
+
+  // --- drag / move (clamp keeps knob inside sheet / drawer-body) ---
   const before = info;
   const gx0 = before.grip.cx;
   const gy0 = before.grip.cy;
@@ -153,23 +176,6 @@ async function probe(bookId, qid) {
   console.log(`[${bookId} ${qid}] drag delta`, { dx, dy, transform: info.transform });
   if (Math.hypot(dx, dy) < 40) fail(`${bookId} ${qid}: ruler did not move enough (Δ=${Math.hypot(dx, dy).toFixed(1)}px)`);
   await page.screenshot({ path: path.join(OUT, `${bookId}-${qid}-ruler-dragged.png`) });
-
-  // --- rotate via knob ---
-  const angleBefore = info.angleText;
-  const k0 = info.knob;
-  // Sweep knob around centre to change angle
-  await mouse(cdp, "mousePressed", k0.cx, k0.cy);
-  for (const [x, y] of [
-    [k0.cx + 40, k0.cy - 30],
-    [k0.cx + 20, k0.cy - 55],
-    [k0.cx - 10, k0.cy - 60],
-  ]) await mouse(cdp, "mouseMoved", x, y);
-  await mouse(cdp, "mouseReleased", k0.cx - 10, k0.cy - 60);
-  await sleep(150);
-  info = await page.evaluate(rulerInfo());
-  console.log(`[${bookId} ${qid}] rotate`, { before: angleBefore, after: info.angleText });
-  if (info.angleText === angleBefore) fail(`${bookId} ${qid}: ruler angle did not change (${angleBefore})`);
-  await page.screenshot({ path: path.join(OUT, `${bookId}-${qid}-ruler-rotated.png`) });
 
   // Reset to near-horizontal for snap draw: set state via evaluate if needed
   await page.evaluate(() => {
@@ -277,15 +283,23 @@ async function probe(bookId, qid) {
   console.log(`[${bookId} ${qid}] slider`, sliderOk);
   if (!sliderOk.ok) fail(`${bookId} ${qid}: slider broken`);
 
-  // --- print ruler still present / movable with drawer open ---
+  // --- print ruler still present / movable with drawer open (drawer is on que; use ans) ---
   const printAfter = await page.evaluate(() => {
+    const drawer = document.getElementById("graphic");
     const boxes = [...document.querySelectorAll("#world .sheet:not(.sheet-widget) > .ink-ruler")].filter((b) => !b.hidden);
     if (!boxes.length) return null;
     const box = boxes[0];
     const grip = box.querySelector(".ink-ruler-grip");
     const r = grip.getBoundingClientRect();
-    // Prefer a grip that is not covered by the drawer (left ~636px)
-    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, transform: box.style.transform, left: r.left };
+    const dr = drawer?.getBoundingClientRect();
+    return {
+      cx: r.left + r.width / 2,
+      cy: r.top + r.height / 2,
+      transform: box.style.transform,
+      left: r.left,
+      drawerPane: drawer?.dataset.pane || null,
+      drawerRight: dr ? dr.right : null,
+    };
   });
   console.log(`[${bookId} ${qid}] print ruler with drawer`, printAfter);
   if (!printAfter) {
@@ -293,7 +307,7 @@ async function probe(bookId, qid) {
     // instead: toggle widget ruler off, toggle print (no widget → print), reopen is wrong.
     // Re-show print ruler: temporarily close drawer aria, toggle, reopen — simpler fail note.
     fail(`${bookId} ${qid}: print ruler not visible with drawer open (may have been toggled off)`);
-  } else if (printAfter.left > 650) {
+  } else if (printAfter.drawerRight == null || printAfter.left + 8 >= printAfter.drawerRight) {
     const pBefore = printAfter;
     await drag(cdp, pBefore.cx, pBefore.cy, pBefore.cx + 50, pBefore.cy + 30);
     const pMoved = await page.evaluate(() => {
@@ -303,10 +317,27 @@ async function probe(bookId, qid) {
     console.log(`[${bookId} ${qid}] print ruler drag`, { before: pBefore.transform, after: pMoved });
     if (pMoved === pBefore.transform) fail(`${bookId} ${qid}: print ruler did not move with drawer open`);
   } else {
-    console.log(`[${bookId} ${qid}] print ruler grip under drawer (left=${printAfter.left}); skip drag, presence OK`);
+    console.log(`[${bookId} ${qid}] print ruler grip under drawer (left=${printAfter.left}, drawerRight=${printAfter.drawerRight}); skip drag, presence OK`);
   }
 
-  // Print ink with drawer open (right side)
+  // Print ink with drawer open — stroke on the uncovered ans pane (drawer is on que).
+  const printStroke = await page.evaluate(() => {
+    const ans = document.getElementById("viewport");
+    const drawer = document.getElementById("graphic");
+    if (!ans) return null;
+    const pr = ans.getBoundingClientRect();
+    const dr = drawer?.getBoundingClientRect();
+    return {
+      x0: pr.left + pr.width * 0.3,
+      y0: pr.top + pr.height * 0.4,
+      x1: pr.left + pr.width * 0.55,
+      y1: pr.top + pr.height * 0.48,
+      drawerPane: drawer?.dataset.pane || null,
+      ansLeft: pr.left,
+      drawerRight: dr ? dr.right : null,
+    };
+  });
+  console.log(`[${bookId} ${qid}] print ink stroke`, printStroke);
   const printInkBefore = await page.evaluate(() => {
     let n = 0;
     for (const c of document.querySelectorAll("#world .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
@@ -316,7 +347,7 @@ async function probe(bookId, qid) {
     }
     return n;
   });
-  await drag(cdp, 900, 380, 1040, 410, "pen");
+  await drag(cdp, printStroke.x0, printStroke.y0, printStroke.x1, printStroke.y1, "pen");
   const printInkAfter = await page.evaluate(() => {
     let n = 0;
     for (const c of document.querySelectorAll("#world .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
@@ -340,7 +371,7 @@ async function probe(bookId, qid) {
   // Fullpage button order still maximize-before-Close when reopened
   await page.evaluate(async (q) => {
     const { openGraphicPanel } = await import("/engine/viewer/panel.js");
-    openGraphicPanel(q, `${q}`);
+    openGraphicPanel(q, `${q}`, "que");
   }, qid);
   await sleep(200);
   const order = await page.evaluate(() => {

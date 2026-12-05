@@ -329,7 +329,7 @@ function act(name, id, pane) {
   else if (name === "all") setReveal(id, totalSteps(id));
   else if (name === "reset") setReveal(id, 0);
   else if (name === "stamp") setReveal(id, revealed(id) > 0 ? 0 : totalSteps(id));
-  else if (name === "graphic") openGraphic(id);
+  else if (name === "graphic") openGraphic(id, pane);
   else if (name === "guide") openGuide(id, questionLabel(id));
   else if (name === "fullpage") openWidgetFullpage(id, pane || getLastPane());
 }
@@ -1291,14 +1291,15 @@ function questionLabel(id) {
   return item ? (/^\d/.test(item.label) ? `Q${item.label}` : item.label) : "";
 }
 
-function openGraphic(id) {
+function openGraphic(id, pane) {
   // The question's own graphic button. A full explainer embedded for this question
-  // opens in the big panel; a widgets.js graphic opens in the drawer as before.
+  // opens in the big panel; a widgets.js graphic opens in the drawer, pane-scoped
+  // to the page that owns the button (EBO-8).
   if (hasEmbed(id)) {
     openEmbedForQ(id);
     return;
   }
-  openGraphicPanel(id, `${questionLabel(id)}: interactive graphic`);
+  openGraphicPanel(id, `${questionLabel(id)}: interactive graphic`, pane || getLastPane());
 }
 
 function closeGraphic() {

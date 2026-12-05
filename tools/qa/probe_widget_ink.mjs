@@ -189,22 +189,49 @@ async function probeBook(bookId, qid) {
   const closed2 = await page.evaluate(() => !document.getElementById("graphic").classList.contains("open"));
   if (!closed2) fail(`${bookId} ${qid}: Close tap did not close drawer`);
 
-  // Print-page ink must still work while the widget stays open.
-  await page.evaluate(() => { document.getElementById("graphic")?.classList.add("open"); document.body.classList.add("drawer-open"); });
-  // Use a print sheet centre that is NOT covered by the left drawer (~636px wide).
+  // Print-page ink must still work on the opposite pane while the widget stays open.
+  // Drawer is pane-scoped (EBO-8): reopen on ans, stroke on the uncovered que page.
+  await page.evaluate(async (q) => {
+    const { openGraphicPanel } = await import("/engine/viewer/panel.js");
+    openGraphicPanel(q, `${q}: interactive graphic`, "ans");
+  }, qid);
+  await sleep(300);
+  const strokeTarget = await page.evaluate(() => {
+    const que = document.getElementById("viewport-que");
+    const drawer = document.getElementById("graphic");
+    if (!que || !drawer?.classList.contains("open")) return null;
+    const pr = que.getBoundingClientRect();
+    const dr = drawer.getBoundingClientRect();
+    // Mid-que, clearly left of the ans-hosted drawer.
+    return {
+      x0: pr.left + pr.width * 0.25,
+      y0: pr.top + pr.height * 0.45,
+      x1: pr.left + pr.width * 0.55,
+      y1: pr.top + pr.height * 0.55,
+      drawerPane: drawer.dataset.pane,
+      queRight: pr.right,
+      drawerLeft: dr.left,
+    };
+  });
+  console.log(`[${bookId} ${qid}] print stroke target`, strokeTarget);
+  if (!strokeTarget) fail(`${bookId} ${qid}: could not plan print stroke beside drawer`);
+  if (!(strokeTarget.drawerLeft + 0.3 >= strokeTarget.queRight)) {
+    // Soft note only if splitter band overlaps; still require ink on que sheets.
+    console.log(`[${bookId} ${qid}] note: drawerLeft ${strokeTarget.drawerLeft} vs queRight ${strokeTarget.queRight}`);
+  }
   const printBefore = await page.evaluate(() => {
     let n = 0;
-    for (const c of document.querySelectorAll(".pane-ans .sheet:not(.sheet-widget) canvas[data-layer='ink'], #world .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
+    for (const c of document.querySelectorAll("#world-que .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
       if (c.width < 2) continue;
       const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
       for (let i = 3; i < data.length; i += 4) if (data[i] > 128) n += 1;
     }
     return n;
   });
-  await strokePen(page, cdp, 900, 400, 1040, 430);
+  await strokePen(page, cdp, strokeTarget.x0, strokeTarget.y0, strokeTarget.x1, strokeTarget.y1);
   const printAfter = await page.evaluate(() => {
     let n = 0;
-    for (const c of document.querySelectorAll("#world .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
+    for (const c of document.querySelectorAll("#world-que .sheet:not(.sheet-widget) canvas[data-layer='ink']")) {
       if (c.width < 2) continue;
       const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
       for (let i = 3; i < data.length; i += 4) if (data[i] > 128) n += 1;
