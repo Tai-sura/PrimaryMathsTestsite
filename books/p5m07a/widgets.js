@@ -1740,13 +1740,14 @@ function q43ThreeTangent(root) {
 
 /* ------------------------------------------------------------------ *
  * q44: print p08 — X large, Y small; R_X = 3 R_Y; BCXY rectangle.
- * Print lock 2026-12-06 v250 (crops/q44_final_tight.jpg):
+ * Print lock 2026-12-06 v251 (crops/q44_final_tight.jpg):
  *   X_rim rms≈1.18; Y_rim rms≈1.19; XY/XC/YB/BC ink mean <0.4;
- *   A = small east rim (3 o'clock), delta≈1.20 px (letter ink ignored).
- *   gate max ≈1.20 px ≤ 1.5. Overlay: overlays/q44_v250_lock.png
+ *   A = YB ∩ small lower rim (6 o'clock), ink_dist≈0.52 px
+ *   (letter "A" is a label to the RIGHT of the point — not locked).
+ *   gate max ≈1.19 px ≤ 1.5. Overlay: overlays/q44_v251_lock.png
  * Scene: taller canvas + X placed so large top arc clears margin
- * (old scene(560,340) with Xy=70 clipped Rl=105 above y=0).
- * A = [Yx+Rs, Yy] (print rightmost of small), NOT on YB.
+ * (keep v250 scene(560,420); old 560×340 clipped Rl=105 above y=0).
+ * A = [Yx, Yy+Rs] on YB — NOT the 3 o'clock east rim (v250 trap).
  * XY = R+r = 10; height = R = 7.5; peri = 35. ANS unchanged.
  * ------------------------------------------------------------------ */
 function q44BCXY(root) {
@@ -1771,9 +1772,9 @@ function q44BCXY(root) {
     const X = [M + Rl, M + Rl];
     const Y = [X[0] + Rl + Rs, X[1]];
     const Cpt = [X[0], X[1] + Rl], B = [Y[0], Y[1] + Rl];
-    // Print: A is the rightmost point of the small circle (3 o'clock),
-    // level with Y, just outside side YB — NOT the 6 o'clock point on YB.
-    const A = [Y[0] + Rs, Y[1]];
+    // Print: A = YB ∩ small lower arc (6 o'clock). Letter A sits to the
+    // right of that point — do NOT lock letter ink (v250 trap = 3 o'clock).
+    const A = [Y[0], Y[1] + Rs];
     clear(svg);
     S("circle", { cx: X[0], cy: X[1], r: Rl, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
     S("circle", { cx: Y[0], cy: Y[1], r: Rs, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
@@ -1787,9 +1788,9 @@ function q44BCXY(root) {
       const ux = X[0] - Rl * 0.70, uy = X[1] - Rl * 0.70;
       seg(svg, X[0], X[1], ux, uy, C.blue, { width: 3 });
       lab(svg, ux - 8, uy - 6, `R = ${fmt(rl)}`, C.blue);
-      // r along YA (east to A) — the print radius that ends at A
+      // r along YA (south to A on YB) — print radius ending at A
       seg(svg, Y[0], Y[1], A[0], A[1], C.green, { width: 3 });
-      lab(svg, (Y[0] + A[0]) / 2 - 6, Y[1] - 14, `r = ${fmt(rs)}`, C.green);
+      lab(svg, Y[0] + 10, (Y[1] + A[1]) / 2 + 4, `r = ${fmt(rs)}`, C.green);
     }
     if (step >= 2) {
       seg(svg, X[0], X[1], Y[0], Y[1], C.amber, { width: 3 });
@@ -1804,15 +1805,15 @@ function q44BCXY(root) {
     }
 
     dot(svg, X[0], X[1]); lab(svg, X[0] - 16, X[1] - 8, "X");
-    // Y label above centre so it does not collide with A on the right
     dot(svg, Y[0], Y[1]); lab(svg, Y[0] - 4, Y[1] - 14, "Y");
     lab(svg, Cpt[0] - 14, Cpt[1] + 16, "C");
     lab(svg, B[0] + 6, B[1] + 16, "B");
-    dot(svg, A[0], A[1]); lab(svg, A[0] + 8, A[1] + 5, "A");
+    // Letter A to the RIGHT of the 6 o'clock point (matches print label)
+    dot(svg, A[0], A[1]); lab(svg, A[0] + 10, A[1] + 4, "A");
 
     if (step === 0) {
       out.set(`r = ${fmt(rs)}\\text{ m},\\quad R = 3r`, true,
-        "大圓圓心 X、小圓圓心 Y；兩圓外切；BCXY 是長方形。A 在小圓最右點。", { yes: "認圖" });
+        "大圓圓心 X、小圓圓心 Y；兩圓外切；BCXY 是長方形。A 在小圓正下方（YB 與下弧交點）。", { yes: "認圖" });
     } else if (step === 1) {
       out.set(`R = 3 \\times ${fmt(rs)} = ${fmt(rl)}\\text{ m}`, true,
         "大圓半徑是小圓的 3 倍。", { yes: "R = 7.5" });
