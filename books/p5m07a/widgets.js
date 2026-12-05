@@ -6,13 +6,13 @@
  *   circleParts      q1  q2          Center / Circumference / Radius / Diameter,
  *                                    named the way the concept page names them
  *   radiusDiameter   q10 q13         d = 2r, r = d ÷ 2
- *   orQrIdentify     q11             name OR / QR, then OR = QR ÷ 2 (print figure)
+ *   orQrIdentify     q11             name OR / QR, then OR = QR ÷ 2 (print p03 lock)
  *   sixCircles       q18–q23         the printed six-circle figure (A–F) redrawn to
  *                                    scale; one circle is coloured and dashed per question
  *   lineOrDiameter   (concept demo)  a line through the center is a diameter;
  *                                    any other line across the circle is just a line segment
- *   beAcTrueFalse    q12             stepped ✓/✗ for BE, AC, AD, OC (ANS wording)
- *   ayNotDiameter    q34             AX/CX → X is center → AY is not a diameter → B
+ *   beAcTrueFalse    q12             stepped ✓/✗; geometry locked to print p04
+ *   ayNotDiameter    q34             print p06 lock: Y on BC; AY not diameter → B
  *   circlesInRow     q36 hw12        n equal circles in a row: AB spans (n − 1) diameters
  *   overlapCircles   q40             two circles through each other's centers: PQ = 3r
  *
@@ -700,9 +700,10 @@ function orQrIdentify(root) {
   const out = readout();
   const bar = stepBar(3, () => again());
   const cx = 280, cy = 168, R = 118;
-  // Screen angles (y grows down): P at top; Q top-right; R = Q + 180° so QR through O.
+  // Print p03: P at top (−90°); Q ~1 o'clock (−60°); R = Q+π so QR through O.
+  // (Was Q=−35°; print ∠POQ ≈ 30°, so Q = −60°.)
   const A_P = -90 * DEG;
-  const A_Q = -35 * DEG;
+  const A_Q = -60 * DEG;
   const A_R = A_Q + Math.PI;
 
   function pt(a) {
@@ -780,13 +781,15 @@ function beAcTrueFalse(root) {
   const out = readout();
   const bar = stepBar(4, () => again());
   const cx = 300, cy = 170, R = 120;
-  // Angles (y down): A top, E left, B right (BE diameter), C bottom-right on diameter AC, D bottom (chord AD misses O).
-  const A_A = -90 * DEG;
+  // Print p04 (measured on crop, O-dot locked, R≈191 px / 63.7 pt):
+  // A ≈ −128° (11 o'clock), C = A+π ≈ 52° (4–5 o'clock, AC diameter);
+  // E = 180° (left), B = 0° (right, unlabeled on print; BE diameter);
+  // D ≈ 120° (bottom; chord AD left of O, perp≈0.5R). Was A=−90/C=90 — wrong vs print.
+  const A_A = -128 * DEG;
   const A_E = 180 * DEG;
   const A_B = 0 * DEG;
-  // For AC through O: C must be A + π
-  const A_C_diam = A_A + Math.PI; // bottom = diameter with A
-  const A_D = 110 * DEG;  // bottom-ish, chord AD not through O
+  const A_C_diam = A_A + Math.PI; // 52°
+  const A_D = 120 * DEG;
 
   function pt(a) {
     return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
@@ -827,7 +830,8 @@ function beAcTrueFalse(root) {
     if (step >= 1) lab(svg, (E[0] + B[0]) / 2, cy - 14, "BE", C.green);
     if (step >= 2) {
       lab(svg, (A[0] + Cpt[0]) / 2 + 16, (A[1] + Cpt[1]) / 2, "AC", C.blue);
-      T(svg, cx + 16, cy - R - 8, "OA = 8 cm", {
+      // OA = 8 cm sits beside radius OA (print places it on OA)
+      T(svg, (cx + A[0]) / 2 + 18, (cy + A[1]) / 2 - 10, "OA = 8 cm", {
         class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.blue,
         stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round",
       });
@@ -858,23 +862,28 @@ function beAcTrueFalse(root) {
 }
 
 /* ------------------------------------------------------------------ *
- * q34: AX and CX are radii → X is the center; AY does not pass through
- * X so AY is not a diameter; the statement that is not correct is B.
+ * q34: print figure on p06 — X center; A at top; B/C on a horizontal
+ * chord below X; Y = AY∩BC (on the chord, NOT on the far rim).
+ * AX, CX radii ⇒ X is center; BX also radius; △ACX isosceles.
+ * AY goes A→X→Y but stops at Y on BC, so AY is not a diameter → B.
+ * Teacher note: solutions.js says "AY does not pass through X"; the
+ * print has A–X–Y collinear. Geometry locks to print; ANS untouched.
  * ------------------------------------------------------------------ */
 function ayNotDiameter(root) {
   root.append(question(
     "圖中 AX、CX 是半徑。哪一項不正確？"
     + " A. X 是圓心  B. AY 是直徑  C. △ACX 是等腰三角形  D. BX 是半徑",
   ));
-  const svg = scene(560, 340);
+  const svg = scene(560, 360);
   const out = readout();
   const bar = stepBar(3, () => again());
-  const cx = 280, cy = 175, R = 120;
-  // X = center. A top-left, C top-right, B right; Y bottom but NOT opposite A (so AY misses X).
-  const A_A = -130 * DEG;
-  const A_C = -40 * DEG;
-  const A_B = 20 * DEG;
-  const A_Y = 95 * DEG; // not A_A + π
+  const cx = 280, cy = 160, R = 125;
+  // Print p06: A = −90° (top); B ≈ 55.5°, C = 180°−B (horizontal BC);
+  // Y on chord BC at (cx, cy + R·sin B) — interior, not on circumference.
+  const A_A = -90 * DEG;
+  const A_B = 55.5 * DEG;
+  const A_C = (180 - 55.5) * DEG;
+  const Y_DEPTH = Math.sin(A_B); // fraction of R below center
 
   function pt(a) {
     return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
@@ -884,61 +893,63 @@ function ayNotDiameter(root) {
     const step = bar.get();
     clear(svg);
     circle(svg, cx, cy, R);
-    const A = pt(A_A), Cpt = pt(A_C), B = pt(A_B), Y = pt(A_Y);
+    const A = pt(A_A), Cpt = pt(A_C), B = pt(A_B);
     const X = [cx, cy];
+    const Y = [cx, cy + R * Y_DEPTH]; // on BC by construction
 
-    // chord AC always light
+    // Always: faint AC + BC skeleton (print has both)
     seg(svg, A[0], A[1], Cpt[0], Cpt[1], C.grey, { width: 1.5 });
+    seg(svg, Cpt[0], Cpt[1], B[0], B[1], C.grey, { width: 1.5 });
 
-    if (step >= 0) {
-      // AX, CX
+    // AX, CX
+    {
       const col = step >= 1 ? C.blue : C.grey;
       const w = step >= 1 ? 3.2 : 1.6;
       seg(svg, X[0], X[1], A[0], A[1], col, { width: w });
       seg(svg, X[0], X[1], Cpt[0], Cpt[1], col, { width: w });
     }
     if (step >= 1) {
-      seg(svg, X[0], X[1], B[0], B[1], C.green, { width: 2.8 }); // BX also radius
+      seg(svg, X[0], X[1], B[0], B[1], C.green, { width: 2.8 });
     }
     if (step >= 2) {
-      // AY misses X — draw the chord and a dashed hint from X to the line
+      // AY through X to Y on chord BC (not to the far rim)
       seg(svg, A[0], A[1], Y[0], Y[1], C.amber, { width: 3.2 });
-      // show that X is off the line AY with a short grey stub
-      const vx = Y[0] - A[0], vy = Y[1] - A[1];
-      const len = Math.hypot(vx, vy) || 1;
-      const ux = vx / len, uy = vy / len;
-      // projection of X onto AY
-      const t = ((X[0] - A[0]) * ux + (X[1] - A[1]) * uy);
-      const px = A[0] + t * ux, py = A[1] + t * uy;
-      seg(svg, X[0], X[1], px, py, C.red, { dash: "4 4", width: 2 });
-      lab(svg, (X[0] + px) / 2 + 10, (X[1] + py) / 2, "偏離", C.red);
+      // dashed hint: continue past Y to the far rim so reader sees AY ≠ diameter
+      const far = pt(A_A + Math.PI); // bottom of circle, opposite A
+      seg(svg, Y[0], Y[1], far[0], far[1], C.red, { dash: "5 4", width: 1.8 });
+      lab(svg, far[0] + 8, far[1] + 4, "未到圓周", C.red);
+      // highlight BC under Y
+      seg(svg, Cpt[0], Cpt[1], B[0], B[1], C.amber, { width: 2.4 });
     }
 
     dot(svg, X[0], X[1], step >= 1 ? C.blue : C.ink);
-    lab(svg, X[0] + 12, X[1] + 6, "X", step >= 1 ? C.blue : C.ink);
-    lab(svg, A[0] - 16, A[1] - 6, "A");
-    lab(svg, Cpt[0] + 8, Cpt[1] - 6, "C");
+    lab(svg, X[0] + 12, X[1] + 4, "X", step >= 1 ? C.blue : C.ink);
+    lab(svg, A[0] - 4, A[1] - 12, "A");
+    lab(svg, Cpt[0] - 18, Cpt[1] + 6, "C");
     lab(svg, B[0] + 8, B[1] + 6, "B");
-    lab(svg, Y[0] - 6, Y[1] + 20, "Y");
+    lab(svg, Y[0] + 10, Y[1] + 16, "Y");
 
     if (step >= 1) {
       lab(svg, (X[0] + A[0]) / 2 - 14, (X[1] + A[1]) / 2 - 8, "AX", C.blue);
-      lab(svg, (X[0] + Cpt[0]) / 2 + 10, (X[1] + Cpt[1]) / 2 - 8, "CX", C.blue);
-      lab(svg, (X[0] + B[0]) / 2, (X[1] + B[1]) / 2 + 16, "BX", C.green);
+      lab(svg, (X[0] + Cpt[0]) / 2 - 16, (X[1] + Cpt[1]) / 2 + 4, "CX", C.blue);
+      lab(svg, (X[0] + B[0]) / 2 + 8, (X[1] + B[1]) / 2 + 4, "BX", C.green);
     }
-    if (step >= 2) lab(svg, (A[0] + Y[0]) / 2 - 18, (A[1] + Y[1]) / 2, "AY", C.amber);
+    if (step >= 2) {
+      lab(svg, (A[0] + Y[0]) / 2 - 18, (A[1] + Y[1]) / 2, "AY", C.amber);
+      lab(svg, (Cpt[0] + B[0]) / 2, Y[1] + 18, "BC", C.amber);
+    }
 
     if (step === 0) {
-      out.set("\\text{AX、CX 是半徑}", true,
+      out.set("\text{AX、CX 是半徑}", true,
         "下一步：由等長半徑推出 X 的身份。", { yes: "AX, CX" });
     } else if (step === 1) {
-      out.set("\\text{X is the center; BX is also a radius.}", true,
+      out.set("\text{X is the center; BX is also a radius.}", true,
         "AX、CX 都是半徑，所以 X 是圓心；BX 同樣由圓心到圓周，也是半徑。（A、C、D 都對）", { yes: "X = 圓心" });
     } else if (step === 2) {
-      out.set("\\text{AY does not pass through X.}\\quad\\Rightarrow\\text{AY is not a diameter.}", true,
-        "AY 不穿過圓心 X，所以 AY 不是直徑。說「AY 是直徑」不正確。", { yes: "不是直徑" });
+      out.set("\text{Y is on chord BC, not the far rim.}\Rightarrow\text{AY is not a diameter.}", true,
+        "AY 雖經 X，但 Y 在弦 BC 上、未到對面圓周，所以 AY 不是直徑。說「AY 是直徑」不正確。", { yes: "不是直徑" });
     } else {
-      out.set("\\text{not correct} = \\text{B}", true,
+      out.set("\text{not correct} = \text{B}", true,
         "不正確的是 B（AY is the diameter）。A、C、D 都正確。", { yes: "B" });
     }
   }
