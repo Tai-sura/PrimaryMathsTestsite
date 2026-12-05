@@ -5,11 +5,14 @@
  * Six pictures, each attached to the questions that ask the same thing:
  *   circleParts      q1  q2          Center / Circumference / Radius / Diameter,
  *                                    named the way the concept page names them
- *   radiusDiameter   q10 q11 q13     d = 2r, r = d ÷ 2
+ *   radiusDiameter   q10 q13         d = 2r, r = d ÷ 2
+ *   orQrIdentify     q11             name OR / QR, then OR = QR ÷ 2 (print figure)
  *   sixCircles       q18–q23         the printed six-circle figure (A–F) redrawn to
  *                                    scale; one circle is coloured and dashed per question
- *   lineOrDiameter   q12 q34         a line through the center is a diameter;
+ *   lineOrDiameter   (concept demo)  a line through the center is a diameter;
  *                                    any other line across the circle is just a line segment
+ *   beAcTrueFalse    q12             stepped ✓/✗ for BE, AC, AD, OC (ANS wording)
+ *   ayNotDiameter    q34             AX/CX → X is center → AY is not a diameter → B
  *   circlesInRow     q36 hw12        n equal circles in a row: AB spans (n − 1) diameters
  *   overlapCircles   q40             two circles through each other's centers: PQ = 3r
  *
@@ -141,7 +144,7 @@ function circleParts(root, card) {
   again();
 }
 
-/** q10, q11, q13 and the q18–q23 table: one radius, both lengths. */
+/** q10, q13: one radius, both lengths (q11 has its own stepped figure). */
 function radiusDiameter(root, card, start = 9) {
   root.append(question(card));
   const svg = scene(560, 300);
@@ -186,7 +189,7 @@ function radiusDiameter(root, card, start = 9) {
   again();
 }
 
-/** q12, q34: only a line through the center is a diameter; any other is just a line segment. */
+/** Concept demo: only a line through the center is a diameter; any other is just a line segment. (q12/q34 use dedicated stepped widgets.) */
 function lineOrDiameter(root, card) {
   root.append(question(card));
   const svg = scene(560, 320);
@@ -682,6 +685,268 @@ function sixCircles(root, card, start = "A", only = "both") {
   again();
 }
 
+
+/* ------------------------------------------------------------------ *
+ * q11: print figure on p03 — O center; OP, OR, OQ drawn; QR through O.
+ * Steps follow solutions.js: (a) OR = radius, (b) QR = diameters,
+ * (c) QR = 18 cm → OR = 9 cm. Do not teach "given r = 9 find d" here.
+ * ------------------------------------------------------------------ */
+function orQrIdentify(root) {
+  root.append(question(
+    "根據圖，O 是圓心。(a) OR 是圓的什麼？(b) QR 是圓的什麼？"
+    + "(c) 若 QR = 18 cm，OR 是多少 cm？",
+  ));
+  const svg = scene(560, 320);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const cx = 280, cy = 168, R = 118;
+  // Screen angles (y grows down): P at top; Q top-right; R = Q + 180° so QR through O.
+  const A_P = -90 * DEG;
+  const A_Q = -35 * DEG;
+  const A_R = A_Q + Math.PI;
+
+  function pt(a) {
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  }
+
+  function again() {
+    const step = bar.get();
+    clear(svg);
+    circle(svg, cx, cy, R);
+    const P = pt(A_P), Q = pt(A_Q), Rr = pt(A_R);
+
+    // Base figure: always show O and the three radii spokes lightly; highlight by step.
+    seg(svg, cx, cy, P[0], P[1], C.grey, { width: 1.6 });
+    if (step >= 1) {
+      seg(svg, cx, cy, Rr[0], Rr[1], C.blue, { width: 3.5 });
+    } else {
+      seg(svg, cx, cy, Rr[0], Rr[1], C.grey, { width: 1.6 });
+    }
+    if (step >= 2) {
+      seg(svg, Q[0], Q[1], Rr[0], Rr[1], C.green, { dash: "7 5", width: 3 });
+      seg(svg, cx, cy, Q[0], Q[1], C.green, { width: 2.2 });
+    } else {
+      seg(svg, cx, cy, Q[0], Q[1], C.grey, { width: 1.6 });
+    }
+
+    dot(svg, cx, cy);
+    lab(svg, cx + 10, cy - 10, "O");
+    lab(svg, P[0] + 8, P[1] - 8, "P");
+    lab(svg, Q[0] + 8, Q[1] - 6, "Q");
+    lab(svg, Rr[0] - 18, Rr[1] + 18, "R");
+
+    if (step >= 1) {
+      lab(svg, (cx + Rr[0]) / 2 - 18, (cy + Rr[1]) / 2 + 16, "OR", C.blue);
+    }
+    if (step >= 2) {
+      lab(svg, (Q[0] + Rr[0]) / 2 + 14, (Q[1] + Rr[1]) / 2 - 8, "QR", C.green);
+    }
+    if (step >= 3) {
+      T(svg, 40, 300, "QR = 18 cm（直徑）→ OR = 18 ÷ 2 = 9 cm（半徑）", {
+        class: "g-lab", "font-size": 14, "font-weight": 700, fill: C.ink,
+        stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round",
+      });
+    }
+
+    if (step === 0) {
+      out.set("\\text{(a) OR}\\quad\\text{(b) QR}\\quad\\text{(c) OR = ?}", true,
+        "先看圖：O 是圓心。下一步標出 OR。", { yes: "認線" });
+    } else if (step === 1) {
+      out.set("\\text{(a) OR} = \\text{radius}", true,
+        "OR 由圓心 O 畫到圓周上的 R，所以 OR 是半徑（radius）。", { yes: "radius" });
+    } else if (step === 2) {
+      out.set("\\text{(b) QR} = \\text{diameters}", true,
+        "QR 兩端在圓周上，並穿過圓心 O，所以 QR 是直徑。答案簿用複數 diameters（所有直徑一樣長）。", { yes: "diameters" });
+    } else {
+      out.set("\\text{QR} = 18\\text{ cm},\\quad \\text{OR} = 18 \\div 2 = 9\\text{ cm}", true,
+        "QR 是直徑 18 cm；OR 是半徑，等於直徑的一半：18 ÷ 2 = 9 cm。", { yes: "9 cm" });
+    }
+  }
+
+  root.append(svg, bar.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q12: print figure on p04 — O center, OA = 8 cm. Stepped ✓/✗ for
+ * (a) BE diameter, (b) AC = 16 cm, (c) AD longer than AC, (d) OC = 2×BE.
+ * Card must NOT say "AD passes through the center" (ANS: AD does not).
+ * ------------------------------------------------------------------ */
+function beAcTrueFalse(root) {
+  root.append(question(
+    "圖中 O 是圓心，OA = 8 cm。判斷下列句子：對的打 ✓，錯的打 ✗。",
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const cx = 300, cy = 170, R = 120;
+  // Angles (y down): A top, E left, B right (BE diameter), C bottom-right on diameter AC, D bottom (chord AD misses O).
+  const A_A = -90 * DEG;
+  const A_E = 180 * DEG;
+  const A_B = 0 * DEG;
+  // For AC through O: C must be A + π
+  const A_C_diam = A_A + Math.PI; // bottom = diameter with A
+  const A_D = 110 * DEG;  // bottom-ish, chord AD not through O
+
+  function pt(a) {
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  }
+
+  function again() {
+    const step = bar.get();
+    clear(svg);
+    circle(svg, cx, cy, R);
+    const A = pt(A_A), E = pt(A_E), B = pt(A_B), Cpt = pt(A_C_diam), D = pt(A_D);
+
+    // Always draw faint skeleton
+    const faint = (x1, y1, x2, y2) => seg(svg, x1, y1, x2, y2, C.grey, { width: 1.4 });
+    faint(cx, cy, A[0], A[1]);
+    faint(cx, cy, Cpt[0], Cpt[1]);
+    faint(E[0], E[1], B[0], B[1]);
+    faint(A[0], A[1], D[0], D[1]);
+
+    const hi = (x1, y1, x2, y2, col) => seg(svg, x1, y1, x2, y2, col, { width: 3.5 });
+
+    if (step >= 1) hi(E[0], E[1], B[0], B[1], C.green);           // BE
+    if (step >= 2) hi(A[0], A[1], Cpt[0], Cpt[1], C.blue);         // AC diameter
+    if (step >= 2) hi(cx, cy, A[0], A[1], C.blue);
+    if (step >= 3) hi(A[0], A[1], D[0], D[1], C.amber);            // AD not through O
+    if (step >= 4) {
+      hi(cx, cy, Cpt[0], Cpt[1], C.pink);                          // OC radius
+      hi(E[0], E[1], B[0], B[1], C.green);
+    }
+
+    dot(svg, cx, cy);
+    lab(svg, cx + 10, cy + 18, "O");
+    lab(svg, A[0] + 6, A[1] - 10, "A");
+    lab(svg, E[0] - 18, E[1] + 6, "E");
+    lab(svg, B[0] + 8, B[1] + 6, "B");
+    lab(svg, Cpt[0] + 8, Cpt[1] + 18, "C");
+    lab(svg, D[0] - 8, D[1] + 20, "D");
+
+    if (step >= 1) lab(svg, (E[0] + B[0]) / 2, cy - 14, "BE", C.green);
+    if (step >= 2) {
+      lab(svg, (A[0] + Cpt[0]) / 2 + 16, (A[1] + Cpt[1]) / 2, "AC", C.blue);
+      T(svg, cx + 16, cy - R - 8, "OA = 8 cm", {
+        class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.blue,
+        stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round",
+      });
+    }
+    if (step >= 3) lab(svg, (A[0] + D[0]) / 2 - 16, (A[1] + D[1]) / 2 + 8, "AD", C.amber);
+    if (step >= 4) lab(svg, (cx + Cpt[0]) / 2 + 12, (cy + Cpt[1]) / 2 + 4, "OC", C.pink);
+
+    if (step === 0) {
+      out.set("\\text{(a)--(d) 對／錯}", true,
+        "O 是圓心，OA = 8 cm。下一步看 (a) BE。", { yes: "開始" });
+    } else if (step === 1) {
+      out.set("\\text{(a) BE is the diameter.}\\quad\\checkmark", true,
+        "BE 穿過圓心 O，兩端在圓周上，所以 BE 是直徑。✓", { yes: "✓" });
+    } else if (step === 2) {
+      out.set("\\text{(b) AC} = 8 \\times 2 = 16\\text{ cm}\\quad\\checkmark", true,
+        "OA 是半徑 8 cm，AC 穿過圓心所以是直徑：AC = 8 × 2 = 16 cm。✓", { yes: "✓" });
+    } else if (step === 3) {
+      out.set("\\text{(c) AD is longer than AC.}\\quad\\times", true,
+        "AD 不穿過圓心 O，所以比直徑 AC 短，不是「比 AC 長」。✗", { yes: "✗" });
+    } else {
+      out.set("\\text{(d) OC is double BE.}\\quad\\times", true,
+        "OC 是半徑 8 cm，BE 是直徑 16 cm；OC 不是 BE 的兩倍。✗", { yes: "✗" });
+    }
+  }
+
+  root.append(svg, bar.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q34: AX and CX are radii → X is the center; AY does not pass through
+ * X so AY is not a diameter; the statement that is not correct is B.
+ * ------------------------------------------------------------------ */
+function ayNotDiameter(root) {
+  root.append(question(
+    "圖中 AX、CX 是半徑。哪一項不正確？"
+    + " A. X 是圓心  B. AY 是直徑  C. △ACX 是等腰三角形  D. BX 是半徑",
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const cx = 280, cy = 175, R = 120;
+  // X = center. A top-left, C top-right, B right; Y bottom but NOT opposite A (so AY misses X).
+  const A_A = -130 * DEG;
+  const A_C = -40 * DEG;
+  const A_B = 20 * DEG;
+  const A_Y = 95 * DEG; // not A_A + π
+
+  function pt(a) {
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  }
+
+  function again() {
+    const step = bar.get();
+    clear(svg);
+    circle(svg, cx, cy, R);
+    const A = pt(A_A), Cpt = pt(A_C), B = pt(A_B), Y = pt(A_Y);
+    const X = [cx, cy];
+
+    // chord AC always light
+    seg(svg, A[0], A[1], Cpt[0], Cpt[1], C.grey, { width: 1.5 });
+
+    if (step >= 0) {
+      // AX, CX
+      const col = step >= 1 ? C.blue : C.grey;
+      const w = step >= 1 ? 3.2 : 1.6;
+      seg(svg, X[0], X[1], A[0], A[1], col, { width: w });
+      seg(svg, X[0], X[1], Cpt[0], Cpt[1], col, { width: w });
+    }
+    if (step >= 1) {
+      seg(svg, X[0], X[1], B[0], B[1], C.green, { width: 2.8 }); // BX also radius
+    }
+    if (step >= 2) {
+      // AY misses X — draw the chord and a dashed hint from X to the line
+      seg(svg, A[0], A[1], Y[0], Y[1], C.amber, { width: 3.2 });
+      // show that X is off the line AY with a short grey stub
+      const vx = Y[0] - A[0], vy = Y[1] - A[1];
+      const len = Math.hypot(vx, vy) || 1;
+      const ux = vx / len, uy = vy / len;
+      // projection of X onto AY
+      const t = ((X[0] - A[0]) * ux + (X[1] - A[1]) * uy);
+      const px = A[0] + t * ux, py = A[1] + t * uy;
+      seg(svg, X[0], X[1], px, py, C.red, { dash: "4 4", width: 2 });
+      lab(svg, (X[0] + px) / 2 + 10, (X[1] + py) / 2, "偏離", C.red);
+    }
+
+    dot(svg, X[0], X[1], step >= 1 ? C.blue : C.ink);
+    lab(svg, X[0] + 12, X[1] + 6, "X", step >= 1 ? C.blue : C.ink);
+    lab(svg, A[0] - 16, A[1] - 6, "A");
+    lab(svg, Cpt[0] + 8, Cpt[1] - 6, "C");
+    lab(svg, B[0] + 8, B[1] + 6, "B");
+    lab(svg, Y[0] - 6, Y[1] + 20, "Y");
+
+    if (step >= 1) {
+      lab(svg, (X[0] + A[0]) / 2 - 14, (X[1] + A[1]) / 2 - 8, "AX", C.blue);
+      lab(svg, (X[0] + Cpt[0]) / 2 + 10, (X[1] + Cpt[1]) / 2 - 8, "CX", C.blue);
+      lab(svg, (X[0] + B[0]) / 2, (X[1] + B[1]) / 2 + 16, "BX", C.green);
+    }
+    if (step >= 2) lab(svg, (A[0] + Y[0]) / 2 - 18, (A[1] + Y[1]) / 2, "AY", C.amber);
+
+    if (step === 0) {
+      out.set("\\text{AX、CX 是半徑}", true,
+        "下一步：由等長半徑推出 X 的身份。", { yes: "AX, CX" });
+    } else if (step === 1) {
+      out.set("\\text{X is the center; BX is also a radius.}", true,
+        "AX、CX 都是半徑，所以 X 是圓心；BX 同樣由圓心到圓周，也是半徑。（A、C、D 都對）", { yes: "X = 圓心" });
+    } else if (step === 2) {
+      out.set("\\text{AY does not pass through X.}\\quad\\Rightarrow\\text{AY is not a diameter.}", true,
+        "AY 不穿過圓心 X，所以 AY 不是直徑。說「AY 是直徑」不正確。", { yes: "不是直徑" });
+    } else {
+      out.set("\\text{not correct} = \\text{B}", true,
+        "不正確的是 B（AY is the diameter）。A、C、D 都正確。", { yes: "B" });
+    }
+  }
+
+  root.append(svg, bar.el, out.el);
+  again();
+}
+
 /* ------------------------------------------------------------------ *
  * What each question opens. One picture, several questions: the card
  * asks that question, the picture is the same idea.                  *
@@ -1157,7 +1422,7 @@ const REGISTRY = {
   q2: (root) => circleParts(root, "由圓心畫到圓周的線段，叫做什麼？"),
 
   q10: (root) => radiusDiameter(root, "直徑的長度是半徑的多少倍？"),
-  q11: (root) => radiusDiameter(root, "一個圓的半徑是 9 cm，它的直徑是多少？"),
+  q11: (root) => orQrIdentify(root),
   q13: (root) => radiusDiameter(root, "半徑是直徑的一半，還是兩倍？", 6),
   q18: (root) => sixCircles(root, "Q18 的圓是 A。在圖中找出它：半徑 3 cm，直徑是多少？", "A"),
   q19: (root) => sixCircles(root, "Q19 的圓是 B。在圖中找出它：半徑 2 cm，直徑是多少？", "B"),
@@ -1166,8 +1431,8 @@ const REGISTRY = {
   q22: (root) => sixCircles(root, "Q22 的圓是 E。在圖中找出它：半徑 3 cm，直徑是多少？", "E"),
   q23: (root) => sixCircles(root, "Q23 的圓是 F。在圖中找出它：半徑 6 cm，直徑是多少？", "F"),
 
-  q12: (root) => lineOrDiameter(root, "AD 穿過圓心，OC 只是半徑，BE 是不是直徑？"),
-  q34: (root) => lineOrDiameter(root, "AY 不穿過圓心。它還算不算直徑？"),
+  q12: (root) => beAcTrueFalse(root),
+  q34: (root) => ayNotDiameter(root),
   q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),  q25: (root) => threeInDiameter(root, "O 是大圓的圓心，OQ 是 9 cm。三個同樣大小的小圓的直徑排在直徑 PR 上。小圓的半徑是多少？"),
   q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),  q33: (root) => twoSmallCircles(root, "A 點和 D 點是兩個同樣大小小圓的圓心，B 點是大圓的圓心。BD = 24 cm，AC = 39 cm。大圓直徑和小圓半徑各是多少？"),
   q37: (root) => rectRoundCircle(root, "O 是圓心，PQ 是直徑。長方形 TPQR 的周界是 90 cm。半徑和長方形面積各是多少？"),
