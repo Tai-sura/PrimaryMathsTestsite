@@ -136,22 +136,98 @@ body.present .bar-show { display: none; }
 .more .menu button { background: #f2f4f9; color: var(--navy); text-align: left; }
 .keys { margin: 4px 2px 0; font-size: var(--fs-xs); color: #5c6570; line-height: 1.45; }
 
-/* ---------- viewport and sheets ---------- */
+/* ---------- study workspace (question | answer) ---------- */
 
-#viewport {
+#workspace {
   position: fixed;
   inset: var(--top) 0 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--que-share, 50fr)) 16px minmax(0, var(--ans-share, 50fr));
+  min-height: 0;
+  background: var(--paper);
+}
+#workspace[data-mode="que"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="que"] #splitter,
+#workspace[data-mode="que"] #viewport { display: none !important; }
+#workspace[data-mode="ans"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#workspace[data-mode="ans"] #splitter,
+#workspace[data-mode="ans"] #viewport-que { display: none !important; }
+
+#splitter {
+  position: relative;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 6px, #c5bcae 6px, #c5bcae 10px, transparent 10px);
+}
+#splitter::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(50% - 22px);
+  width: 4px;
+  height: 44px;
+  background: #8a94a6;
+  border-radius: 5px;
+}
+#splitter:hover::after,
+#splitter:focus-visible::after,
+#workspace.resizing #splitter::after { background: var(--navy); }
+#workspace.resizing { user-select: none; cursor: col-resize; }
+
+/* ---------- viewport and sheets ---------- */
+
+#viewport,
+#viewport-que {
+  position: relative;
   overflow: hidden;
   touch-action: none;
   cursor: crosshair;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
 }
-body[data-mode="read"] #viewport { cursor: grab; }
-body.dragging #viewport { cursor: grabbing; }
-body[data-mode="eraser"] #viewport { cursor: cell; }
-body[data-mode="laser"] #viewport { cursor: crosshair; }
+body[data-mode="read"] #viewport,
+body[data-mode="read"] #viewport-que { cursor: grab; }
+body.dragging #viewport,
+body.dragging #viewport-que { cursor: grabbing; }
+body[data-mode="eraser"] #viewport,
+body[data-mode="eraser"] #viewport-que { cursor: cell; }
+body[data-mode="laser"] #viewport,
+body[data-mode="laser"] #viewport-que { cursor: crosshair; }
 .tool[data-tool="laser"] .laser-dot { fill: #ff3b30; stroke: #ff3b30; }
 
-#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+#world,
+#world-que { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+.topbar .split-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+@media (max-width: 740px) {
+  #workspace[data-mode="both"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--que-share, 50fr)) 12px minmax(0, var(--ans-share, 50fr));
+  }
+  #splitter, #workspace.resizing { cursor: row-resize; }
+  #splitter {
+    background: linear-gradient(180deg, transparent 4px, #c5bcae 4px, #c5bcae 8px, transparent 8px);
+  }
+  #splitter::after {
+    width: 48px;
+    height: 4px;
+    left: calc(50% - 24px);
+    top: 4px;
+  }
+}
 
 .sheet {
   position: absolute;
@@ -174,10 +250,35 @@ body[data-mode="laser"] #viewport { cursor: crosshair; }
   width: 100%;
   height: 100%;
   pointer-events: none;
-  /* Above the page content, including when the canvas is shifted into the margins. */
-  z-index: 6;
+  /* Above page bitmap, answer cards (.qa.card z=8) and Play chips (.ctl z=12), so
+     OneNote-style ink stays visible on the answer pane as well as the question pane.
+     Canvas keeps pointer-events:none so ctl / media buttons underneath still receive taps. */
+  z-index: 20;
 }
 .sheet canvas.hl { mix-blend-mode: multiply; }
+
+/* While a drawing tool is active, answer bodies pass events through to the sheet so
+   the pen is not stolen by step text / cards. Explicit controls stay clickable. */
+body.ink-draw .qa,
+body.ink-draw .abox,
+body.ink-draw .ans-chip,
+body.ink-draw .rev,
+body.ink-draw .lk-r,
+body.ink-draw .lk-hit {
+  pointer-events: none !important;
+}
+body.ink-draw .ctl,
+body.ink-draw .ctl *,
+body.ink-draw .qa-bar,
+body.ink-draw .card-close,
+body.ink-draw .media-play,
+body.ink-draw .media-widget,
+body.ink-draw .ans-play,
+body.ink-draw .ans-graphic,
+body.ink-draw .que-tools,
+body.ink-draw .que-tools * {
+  pointer-events: auto !important;
+}
 
 /* ---------- animated summary panels ---------- */
 
@@ -849,7 +950,8 @@ body.tools-collapsed #tools-collapse { opacity: 1; }
 /* ---------- presentation mode ---------- */
 
 body.present .topbar, body.present .sidebar { display: none; }
-body.present #viewport { background: #2b2b2b; }
+body.present #viewport, body.present #viewport-que { background: #2b2b2b; }
+body.present #workspace { background: #2b2b2b; }
 body.tools-hidden .toolbar { display: none; }
 .presenter {
   position: fixed;
@@ -946,7 +1048,9 @@ body.present .toolbar.dock-bottom { bottom: calc(76px + env(safe-area-inset-bott
 @media print {
   .topbar, .bar-show, .toolbar, .sidebar, .drawer, .gd-modal, .toast, .ctl, .qa-bar, .rev, .ink-sel, .sel-menu, .presenter, .pencil-hover { display: none !important; }
   html, body { overflow: visible; height: auto; background: #fff; }
-  #viewport { position: static; overflow: visible; }
+  #workspace { position: static; display: block; }
+  #splitter, #viewport-que { display: none !important; }
+  #viewport { position: static; overflow: visible; display: block !important; }
   #world { transform: none !important; position: static; width: auto !important; height: auto !important; }
   .sheet {
     position: relative !important;

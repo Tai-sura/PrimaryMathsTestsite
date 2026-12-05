@@ -69,7 +69,7 @@ function openDB(name) {
 }
 
 /** `dbName` keeps each book's ink apart; never rename it for a book in use. */
-export function createInk({ dbName }) {
+export function createInk({ dbName, root = null, onActivate = null } = {}) {
   const strokes = [];
   /* One straight edge per page, built on first use and never saved with the ink. */
   const rulers = new Map();
@@ -91,15 +91,22 @@ export function createInk({ dbName }) {
   let saveTimer = 0;
   let dbPromise = null;
   let selEl = null;
-  /** The reader stage (#viewport); ink may start on its beige margins, not only on a .sheet. */
+  /** The reader stage (#viewport or #viewport-que); ink may start on its beige margins, not only on a .sheet. */
   let viewportEl = null;
+  /** Limit .sheet lookups to one pane so left/right ink never collide. */
+  let scopeRoot = root;
+  let activate = onActivate;
+
+  function scope() {
+    return scopeRoot || document;
+  }
 
   function sheets() {
-    return [...document.querySelectorAll(".sheet")];
+    return [...scope().querySelectorAll(".sheet")];
   }
 
   function sheetByKey(key) {
-    return document.querySelector(`.sheet[data-key="${key}"]`);
+    return scope().querySelector(`.sheet[data-key="${key}"]`);
   }
 
   function sheetAt(x, y) {
@@ -148,7 +155,7 @@ export function createInk({ dbName }) {
   /** The visible viewport expressed in a sheet's page coordinates (may extend past the paper). */
   function viewportInPage(sheet) {
     const rect = sheet.getBoundingClientRect();
-    const host = viewportEl || document.getElementById("viewport");
+    const host = viewportEl || scopeRoot || document.getElementById("viewport");
     const vr = host.getBoundingClientRect();
     const k = rect.width / sheet.offsetWidth || 1;
     return {
@@ -1028,15 +1035,18 @@ export function createInk({ dbName }) {
   function onDown(event) {
     if (replay) stopReplay();
     // App chrome stays clickable; the stage, page margins, and gaps between sheets take ink.
-    if (event.target.closest("button, input, a, select, textarea, label, .ctl, .qa-bar, .ink-ruler, .toolbar, .topbar, .bar-show, .bar-hide, .drawer, .sel-menu, .presenter, .ans-chip, .thumb, .more")) return;
+    if (event.target.closest("button, input, a, select, textarea, label, .ctl, .qa-bar, .ink-ruler, .toolbar, .topbar, .bar-show, .bar-hide, .drawer, .sel-menu, .presenter, .ans-chip, .thumb, .more, #splitter")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (typeof activate === "function") activate();
     const drawing = tool.type !== "hand" && tool.type !== "read";
     let sheet = event.target.closest?.(".sheet");
+    if (sheet && scopeRoot && !scopeRoot.contains(sheet)) return;
     if (!sheet) {
       // Read/hand keep pan/scroll on the empty beige stage; pen tools claim it like OneNote.
       if (!drawing) return;
-      const stage = event.target.closest?.("#viewport, #world, #sidebar, #ink-ws");
+      const stage = event.target.closest?.("#viewport, #viewport-que, #world, #world-que, #sidebar, #ink-ws");
       if (!stage && event.target !== viewportEl) return;
+      if (scopeRoot && stage && stage !== viewportEl && !scopeRoot.contains(stage) && stage.id !== "sidebar") return;
       // Do not steal thumbnail-list scrolling; only the beige gutter / empty sidebar chrome.
       if (event.target.closest?.("#sidebar") && event.target.closest?.(".thumbs") && !event.target.closest?.(".thumb")) {
         /* gutter inside the thumbs column is OK */
@@ -1063,7 +1073,11 @@ export function createInk({ dbName }) {
     if (event.pointerType === "touch") return;
     if (tool.type === "hand" || tool.type === "read") return;
     if ("noInk" in sheet.dataset && tool.type !== "laser") return;
+    // Grown answer pages hide ink canvases; refuse the stroke here so it cannot
+    // start underneath a stopPropagation toast on the answer pane alone.
+    if (sheet.classList.contains("grown") && tool.type !== "laser") return;
     event.preventDefault();
+    event.stopPropagation();
     activeId = event.pointerId;
     if (tool.type === "laser") {
       const running = laser?.page === sheet.dataset.key;
@@ -1304,12 +1318,12 @@ export function createInk({ dbName }) {
     world.addEventListener("pointerleave", hide);
   }
 
-  function bind(root) {
-    // Prefer #viewport so beige margins around #world receive pen events; fall back to #world.
-    viewportEl = root?.id === "viewport" ? root : (document.getElementById("viewport") || root);
-    const world = document.getElementById("world") || root;
+  function bind(root, { includeSidebar = true } = {}) {
+    // Prefer the given stage so beige margins around that pane's world receive pen events.
+    viewportEl = root || document.getElementById("viewport");
+    scopeRoot = viewportEl;
     const surfaces = [viewportEl];
-    const sidebar = document.getElementById("sidebar");
+    const sidebar = includeSidebar ? document.getElementById("sidebar") : null;
     if (sidebar) surfaces.push(sidebar);
     for (const surface of surfaces) {
       surface.addEventListener("pointerdown", onDown, true);
@@ -1349,6 +1363,7 @@ export function createInk({ dbName }) {
     redraw,
     redrawAll,
     refresh,
+    setActivate(fn) { activate = fn; },
     setTool(next) { tool = { ...tool, ...next }; },
     setText(page, rows) { textRows.set(page, rows || []); },
     getTool() { return tool; },
