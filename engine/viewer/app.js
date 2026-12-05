@@ -10,6 +10,14 @@ import { openGuide } from "./guide.js";
 import { addInfographics } from "../infographic/infographic.js";
 import { addEmbeds, hasEmbed, openEmbedForQ } from "./embed.js";
 import { openGraphicPanel } from "./panel.js";
+import {
+  rememberPaneFromEvent,
+  openGraphicInPane,
+  openGuideInPane,
+  openEmbedInPane,
+  setLastPane,
+  getLastPane,
+} from "./widget-fullpage.js";
 import { END_PAGES, mountEndPage } from "./endpages.js";
 import { createQuePane } from "./que-pane.js";
 import { bindSplitResize } from "./split-resize.js";
@@ -230,7 +238,8 @@ function loadSplitMode() {
   setSplitMode(mode, { persist: false, fit: false });
 }
 
-function act(name, id) {
+function act(name, id, pane) {
+  if (pane === "que" || pane === "ans") setLastPane(pane);
   if (name === "next") setReveal(id, revealed(id) + 1);
   else if (name === "back") setReveal(id, revealed(id) - 1);
   else if (name === "all") setReveal(id, totalSteps(id));
@@ -238,6 +247,22 @@ function act(name, id) {
   else if (name === "stamp") setReveal(id, revealed(id) > 0 ? 0 : totalSteps(id));
   else if (name === "graphic") openGraphic(id);
   else if (name === "guide") openGuide(id, questionLabel(id));
+  else if (name === "fullpage") openWidgetFullpage(id, pane || getLastPane());
+}
+
+function openWidgetFullpage(id, pane) {
+  const label = questionLabel(id) || id;
+  const side = pane === "que" || pane === "ans" ? pane : getLastPane();
+  // Prefer interactive graphic / explainer; fall back to guide.
+  if (hasEmbed(id)) {
+    const item = (BOOK.embeds || []).find((e) => e.q === id);
+    if (item) {
+      openEmbedInPane(item.src, item.title, item.sub, side);
+      return;
+    }
+  }
+  if (openGraphicInPane(id, label, side)) return;
+  if (openGuideInPane(id, label, side)) return;
 }
 
 /* ---------- sheets ---------- */
@@ -1091,7 +1116,8 @@ function bindViewport() {
     const button = event.target.closest("[data-act]");
     if (button) {
       event.stopPropagation();
-      act(button.dataset.act, button.dataset.q);
+      const pane = rememberPaneFromEvent(event) || "ans";
+      act(button.dataset.act, button.dataset.q, pane);
       return;
     }
     const tapOK = ink.getTool().type === "read" || lastPointer === "touch";
@@ -1518,10 +1544,12 @@ function bindQueTools() {
     const button = event.target.closest("[data-act]");
     if (!button) return;
     const name = button.dataset.act;
-    // Student pane: widgets and guides only — never answer reveal acts.
-    if (name !== "graphic" && name !== "guide") return;
+    // Student pane: widgets / guides / fullpage only — never answer reveal acts.
+    if (name !== "graphic" && name !== "guide" && name !== "fullpage") return;
     event.stopPropagation();
-    act(name, button.dataset.q);
+    rememberPaneFromEvent(event);
+    setLastPane("que");
+    act(name, button.dataset.q, "que");
   });
 }
 
