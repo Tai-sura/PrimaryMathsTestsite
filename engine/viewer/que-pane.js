@@ -264,20 +264,8 @@ export function createQuePane({ viewport, world, ink, onActivate }) {
       updateCurrentKey();
     }, { passive: false });
 
-    world.addEventListener("click", (event) => {
-      activate();
-      const play = event.target.closest("[data-media]");
-      if (play) {
-        event.stopPropagation();
-        const video = play.closest(".media")?.querySelector("video");
-        if (!video) return;
-        if (!video.paused && !video.ended) video.pause();
-        else {
-          if (video.ended) video.currentTime = 0;
-          video.play().catch(() => {});
-        }
-      }
-    });
+    // Media / widget clicks: handled once by app.js bindQueTools → toggleMedia.
+    // Do not dual-bind on worldQue — a second toggle play→pause cancelled left media.
   }
 
   return {
