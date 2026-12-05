@@ -6,6 +6,7 @@ export function bindSplitResize({
   ansVar = "--ans-share",
   storageKey = "primarymaths.split.ratio",
   defaultShare = 50,
+  onRatioCommit = null,
 } = {}) {
   if (!workspace || !splitter) return { display() {}, save() {} };
   const stacked = matchMedia("(max-width: 740px)");
@@ -40,6 +41,7 @@ export function bindSplitResize({
   function save() {
     preferred[mode()] = effective;
     try { localStorage.setItem(storageKey, JSON.stringify(preferred)); } catch { /* private mode */ }
+    onRatioCommit?.();
   }
 
   function move(event) {

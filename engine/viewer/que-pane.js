@@ -99,6 +99,21 @@ export function createQuePane({ viewport, world, ink, onActivate }) {
     applyTransform();
   }
 
+  /** Re-fit to the new pane width without jumping page: keep the world point under the viewport centre. */
+  function refitPreserveView() {
+    if (viewport.clientWidth < 8) return;
+    const cx = viewport.clientWidth / 2;
+    const cy = viewport.clientHeight / 2;
+    const worldX = (cx - view.tx) / view.scale;
+    const worldY = (cy - view.ty) / view.scale;
+    const avail = Math.max(40, viewport.clientWidth - 32);
+    view.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
+    view.tx = cx - worldX * view.scale;
+    view.ty = cy - worldY * view.scale;
+    applyTransform();
+    updateCurrentKey();
+  }
+
   function zoomAt(cx, cy, factor) {
     const next = Math.min(4, Math.max(0.3, view.scale * factor));
     const k = next / view.scale;
@@ -269,6 +284,7 @@ export function createQuePane({ viewport, world, ink, onActivate }) {
     build,
     layoutWorld,
     fitWidth,
+    refitPreserveView,
     applyTransform,
     syncToKey,
     updateCurrentKey,

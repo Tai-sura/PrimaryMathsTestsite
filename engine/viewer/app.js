@@ -400,6 +400,25 @@ function fitWidth() {
   if (state.splitMode !== "ans") quePane.fitWidth();
 }
 
+/** After a splitter ratio change: fit page width to each pane but keep the same page under the centre (no jump home). */
+function refitPanesPreserveView() {
+  placeChrome();
+  if (state.splitMode !== "que" && viewport.clientWidth >= 8) {
+    const cx = viewport.clientWidth / 2;
+    const cy = viewport.clientHeight / 2;
+    const worldX = (cx - state.tx) / state.scale;
+    const worldY = (cy - state.ty) / state.scale;
+    const avail = viewport.clientWidth - reservedLeft() - reservedRight();
+    if (avail >= 40) {
+      state.scale = Math.min(1.8, Math.max(0.3, avail / PAGE_W));
+      state.tx = cx - worldX * state.scale;
+      state.ty = cy - worldY * state.scale;
+      applyTransform();
+    }
+  }
+  if (state.splitMode !== "ans") quePane.refitPreserveView();
+}
+
 function zoomAt(cx, cy, factor) {
   const next = Math.min(4, Math.max(0.3, state.scale * factor));
   const k = next / state.scale;
@@ -1455,6 +1474,11 @@ async function main() {
     splitter: document.getElementById("splitter"),
     storageKey: "primarymaths.split.ratio",
     defaultShare: 50,
+    // Drag / keys / dblclick: re-fit widths but keep the same page under each pane's centre.
+    onRatioCommit: () => {
+      if (state.splitMode !== "both") return;
+      requestAnimationFrame(() => refitPanesPreserveView());
+    },
   });
   setTool(ink.getTool().type || "read", true);
   layout();
@@ -1509,14 +1533,6 @@ function bindSplitChrome() {
   const syncAfter = () => syncQueToCurrent();
   document.getElementById("prev-page")?.addEventListener("click", syncAfter);
   document.getElementById("next-page")?.addEventListener("click", syncAfter);
-  // After a splitter drag ends, re-fit both visible panes to the new widths.
-  document.getElementById("splitter")?.addEventListener("pointerup", () => {
-    if (state.splitMode !== "both") return;
-    requestAnimationFrame(() => {
-      fitWidth();
-      syncQueToCurrent();
-    });
-  });
 }
 
 main();
