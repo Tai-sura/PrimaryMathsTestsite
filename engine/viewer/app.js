@@ -81,6 +81,9 @@ function loadUI() {
     if (saved.tool) ink.setTool(saved.tool);
     if (saved.dock) toolbar.className = `toolbar dock-${saved.dock}`;
     if (saved.hints === false) state.hints = false;
+    if (Number.isFinite(saved.barX) && Number.isFinite(saved.barY)) {
+      placeToolbarAt(saved.barX, saved.barY);
+    }
   } catch { /* keep defaults */ }
   document.body.classList.toggle("no-hints", !state.hints);
   if (typeof BOOK !== "undefined" && BOOK.plainAnswers) document.body.classList.add("plain-answers");
@@ -90,7 +93,80 @@ function loadUI() {
 
 function saveUI() {
   const dock = [...toolbar.classList].find((c) => c.startsWith("dock-"))?.slice(5) || "top";
-  localStorage.setItem(UI_KEY, JSON.stringify({ reveal: state.reveal, tool: ink.getTool(), dock, hints: state.hints }));
+  const payload = { reveal: state.reveal, tool: ink.getTool(), dock, hints: state.hints };
+  if (toolbar.classList.contains("toolbar-placed")) {
+    payload.barX = parseFloat(toolbar.style.left) || 0;
+    payload.barY = parseFloat(toolbar.style.top) || 0;
+  }
+  localStorage.setItem(UI_KEY, JSON.stringify(payload));
+}
+
+/** Free-drag placement for the ink toolbar (left-edge grip 「拖動工具列」). */
+function placeToolbarAt(left, top) {
+  const w = toolbar.offsetWidth || 280;
+  const h = toolbar.offsetHeight || 62;
+  const maxL = Math.max(8, window.innerWidth - w - 8);
+  const maxT = Math.max(8, window.innerHeight - h - 8);
+  const x = Math.max(8, Math.min(left, maxL));
+  const y = Math.max(8, Math.min(top, maxT));
+  toolbar.classList.add("toolbar-placed");
+  toolbar.style.left = `${x}px`;
+  toolbar.style.top = `${y}px`;
+  toolbar.style.right = "auto";
+  toolbar.style.bottom = "auto";
+  toolbar.style.transform = "none";
+}
+
+function clearToolbarPlacement() {
+  toolbar.classList.remove("toolbar-placed", "toolbar-dragging");
+  toolbar.style.left = "";
+  toolbar.style.top = "";
+  toolbar.style.right = "";
+  toolbar.style.bottom = "";
+  toolbar.style.transform = "";
+  document.getElementById("toolbar-grip")?.classList.remove("is-dragging");
+}
+
+function bindToolbarDrag() {
+  const grip = document.getElementById("toolbar-grip");
+  if (!grip || grip.dataset.bound) return;
+  grip.dataset.bound = "1";
+  let drag = null;
+  grip.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const r = toolbar.getBoundingClientRect();
+    drag = {
+      id: event.pointerId,
+      ox: event.clientX - r.left,
+      oy: event.clientY - r.top,
+      w: r.width,
+      h: r.height,
+    };
+    toolbar.classList.add("toolbar-dragging");
+    grip.classList.add("is-dragging");
+    grip.setPointerCapture?.(event.pointerId);
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    event.preventDefault();
+    placeToolbarAt(event.clientX - drag.ox, event.clientY - drag.oy);
+  });
+  const end = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    drag = null;
+    toolbar.classList.remove("toolbar-dragging");
+    grip.classList.remove("is-dragging");
+    saveUI();
+    fitWidth();
+  };
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+  grip.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  });
 }
 
 /** Reader preferences shared by every book: answer text size and collapsed bars. */
@@ -397,17 +473,17 @@ function toolbarShown() {
 }
 
 function reservedRight() {
-  return toolbarShown() && toolbar.classList.contains("dock-right") ? 84 : 16;
+  return toolbarShown() && toolbar.classList.contains("dock-right") && !toolbar.classList.contains("toolbar-placed") ? 84 : 16;
 }
 
 function reservedLeft() {
-  return toolbarShown() && toolbar.classList.contains("dock-left") ? 84 : 16;
+  return toolbarShown() && toolbar.classList.contains("dock-left") && !toolbar.classList.contains("toolbar-placed") ? 84 : 16;
 }
 
 /* A dock at the top is as tall as its buttons wrap to (one row in landscape, two in
    portrait), so reserve what it actually measures rather than a fixed 84 px. */
 function reservedTop() {
-  if (!toolbarShown() || !toolbar.classList.contains("dock-top")) return 16;
+  if (!toolbarShown() || !toolbar.classList.contains("dock-top") || toolbar.classList.contains("toolbar-placed")) return 16;
   const box = toolbar.getBoundingClientRect();
   /* 10 px above the bar + its height + 8 px below, measured from the viewport's own top */
   return Math.max(16, Math.round(box.height) + 18);
@@ -781,8 +857,10 @@ function bindToolbar() {
       return;
     }
     if (event.target.closest("#dock")) {
+      // Distinct from free-drag: snap to the next edge and drop any custom placement.
       const order = ["right", "bottom", "left", "top"];
       const now = [...toolbar.classList].find((c) => c.startsWith("dock-"))?.slice(5) || "right";
+      clearToolbarPlacement();
       toolbar.className = `toolbar dock-${order[(order.indexOf(now) + 1) % order.length]}`;
       saveUI();
       fitWidth();
@@ -1503,6 +1581,7 @@ async function main() {
   quePane.build(state.layout);
   buildJump();
   bindToolbar();
+  bindToolbarDrag();
   bindViewport();
   bindChrome();
   bindSplitChrome();
