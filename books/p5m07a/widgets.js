@@ -13,8 +13,14 @@
  *                                    any other line across the circle is just a line segment
  *   beAcTrueFalse    q12             stepped ✓/✗; geometry locked to print p04
  *   ayNotDiameter    q34             print p06 v248: CB depth 0.50R (B=30°); Y on chord
- *   circlesInRow     q36 hw12        n equal circles in a row: AB spans (n − 1) diameters
+ *   circlesInRow     q36 hw12        n equal circles in a row (q36 overlap: AB = 5r)
  *   overlapCircles   q40             two circles through each other's centers: PQ = 3r
+ *   q24RectStack     q24             rect + large right + two small stacked left (p05)
+ *   q35TwinRect      q35             two equal circles in a rectangle (p06)
+ *   q38FgNotRadius   q38             G centre; F on EB ⇒ FG not a radius (p07)
+ *   q43ThreeTangent  q43             three equal tangent circles; △ABC peri → diameter
+ *   q44BCXY          q44             large/small circles; BCXY rectangle (p08)
+ *   q45NestedHalve   q45             nested A⊃B⊃C left-aligned; diameter halves (p09)
  *
  * Every straight line across a circle is a line segment here; only the one through the center
  * is a diameter. (The course does not use the older word for the others.)
@@ -283,11 +289,20 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
     }
     const xa = overlap ? x0 : x0 + R;
     const xb = overlap ? x0 + width : x0 + R + (count - 1) * gap;
-    /* With overlap (the printed figure) every centre is one radius from the next, so AB is cut
-     * into five equal parts - the five the PPT numbers 1 to 5. Tick them, and name one part r. */
-    if (overlap && (!bar || bar.get() >= 1)) {
-      /* The teacher's slide: AB is five equal parts of one radius, each in its own colour, and the
-       * points A C D E F B are the ends and the four centres. */
+    /* q36 print lock: AB through centres; each circle through next centre ⇒ gap = R;
+     * AB (left rim → right rim) = 5R. Teaching steps reveal the count. */
+    const st = overlap && bar ? bar.get() : 0;
+    if (overlap && st >= 1) {
+      for (let i = 0; i < count; i++) {
+        const cx = x0 + R + i * gap;
+        lab(svg, cx - 4, y - 14, ["C", "D", "E", "F"][i] || "", C.ink);
+      }
+      seg(svg, xa + gap, y + 22, xa + 2 * gap, y + 22, C.green, { width: 3 });
+      for (const x of [xa + gap, xa + 2 * gap]) seg(svg, x, y + 17, x, y + 27, C.green, { width: 2 });
+      T(svg, xa + 1.5 * gap, y + 40, `= r = ${r} cm`, { class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.green,
+        "text-anchor": "middle", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
+    }
+    if (overlap && st >= 2) {
       const cols = [C.red, C.pink, C.green, C.blue, C.amber];
       const names = ["A", "C", "D", "E", "F", "B"];
       for (let i = 0; i <= count; i++) {
@@ -299,7 +314,6 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
         T(svg, xt, y - 12, names[i] || "", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.ink,
           "text-anchor": "middle", stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round" });
       }
-      /* one part measured, as the slide brackets it */
       seg(svg, xa, y + 26, xa + gap, y + 26, C.ink, { width: 1.6 });
       for (const x of [xa, xa + gap]) seg(svg, x, y + 21, x, y + 31, C.ink, { width: 1.6 });
       T(svg, xa - 10, y + 30, `${r} cm`, { class: "g-lab", "font-size": 14, "font-weight": 700, fill: C.ink,
@@ -310,27 +324,32 @@ function circlesInRow(root, card, { count = 4, start = 24, overlap = false } = {
     for (const x of [xa, xb]) seg(svg, x, y + R + 21, x, y + R + 31, C.ink, { width: 2 });
     T(svg, (xa + xb) / 2 - 22, y + R + 20, "AB", { class: "g-lab", "font-size": 16, "font-weight": 700, fill: C.ink });
     lab(svg, x0 + R + 6, y - R - 10, overlap ? `r = ${r} cm` : `2r = ${2 * r} cm`, C.green);
-    const five = !overlap || !bar || bar.get() >= 1;
-    out.set(
-      overlap
-        ? five
-          ? `\\text{AB} = ${r} \\times ${count + 1} = ${(count + 1) * r}\\text{ cm}`
-          : `\\text{AB} = ${count - 1}r + d = ${(count - 1) * r} + ${2 * r} = ${(count - 1) * r + 2 * r}\\text{ cm}`
-        : `\\text{AB} = ${count - 1} \\times ${2 * r} = ${(count - 1) * 2 * r}\\text{ cm}`,
-      true,
-      overlap
-        ? five
-          ? `${count} 個圓相同，每個圓經過下一個圓的圓心，所以相鄰圓心相距 ${r} cm（即一個半徑）。AB 由第一個圓最左點到最後一個圓最右點，剛好是 ${count + 1} 段 ${r} cm：${r} × ${count + 1} = ${(count + 1) * r} cm（也等於 ${count - 1}r + d）。`
-          : `${count} 個圓相同，每個圓經過下一個圓的圓心，所以相鄰圓心相距 ${r} cm（即一個半徑），直徑 d = ${2 * r} cm。AB 由第一個圓最左點到最後一個圓最右點 = ${count - 1}r + d。`
-        : `${count} 個圓排成一行，圓心同圓心之間有 ${count - 1} 個直徑；每個直徑 ${2 * r} cm。`,
-      { yes: "AB" },
-    );
+    if (!overlap) {
+      out.set(
+        `\\text{AB} = ${count - 1} \\times ${2 * r} = ${(count - 1) * 2 * r}\\text{ cm}`,
+        true,
+        `${count} 個圓排成一行，圓心同圓心之間有 ${count - 1} 個直徑；每個直徑 ${2 * r} cm。`,
+        { yes: "AB" },
+      );
+    } else if (st === 0) {
+      out.set(`d = ${2 * r}\\text{ cm},\\quad r = ${r}\\text{ cm}`, true,
+        `${count} 個相同的圓排成一行，AB 穿過所有圓心。圖中每個圓都經過下一個圓的圓心。`, { yes: "認圖" });
+    } else if (st === 1) {
+      out.set(`\\text{相鄰圓心距} = r = ${r}\\text{ cm}`, true,
+        `每個圓經過下一個圓的圓心，所以相鄰圓心相距一個半徑 ${r} cm（不是一個直徑）。`, { yes: "間距 = r" });
+    } else if (st === 2) {
+      out.set(`\\text{AB} = ${count - 1}r + d = ${(count - 1) * r} + ${2 * r} = ${(count + 1) * r}\\text{ cm}`, true,
+        `AB 由最左點到最右點 = ${count - 1} 段圓心距 + 1 個直徑 = ${count - 1}r + d。`, { yes: "AB 分段" });
+    } else {
+      out.set(`\\text{AB} = ${r} \\times ${count + 1} = ${(count + 1) * r}\\text{ cm}`, true,
+        `也可以看成 ${count + 1} 段相等的半徑：${r} × ${count + 1} = ${(count + 1) * r} cm。`, { yes: "AB" });
+    }
   };
 
   const MIN_R = 2, MAX_R = 40;
   const rSlider = slider({ label: "半徑 r（cm）", min: MIN_R, max: MAX_R, step: 1, value: start });
   rSlider.on(again);
-  const bar = overlap ? stepBar(1, () => again()) : null;
+  const bar = overlap ? stepBar(3, () => again()) : null;
   const out = readout();
   root.append(...(bar ? [bar.el] : []), rSlider.el, out.el);
   again();
@@ -1449,6 +1468,435 @@ function q46Figure(root) {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * q24: print p05 — rectangle; right cell one large circle (d = height
+ * = 40 cm); left cell two equal small circles stacked (each d = 20 cm).
+ * Lock: large R ≈ 141.3 px rms 0.93 on tight crop; small ≈ R/2.
+ * (a) small r = 10 cm  (b) perimeter = 2*(60+40) = 200 cm.
+ * ------------------------------------------------------------------ */
+function q24RectStack(root) {
+  root.append(question(
+    "圖中兩個小圓同樣大小。大圓右側標着高度 40 cm。"
+    + "（a）小圓半徑？（b）長方形周界？",
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const top = 40, H = 220, left = 70, R = H / 2, Rs = R / 2;
+  const div = left + R, right = div + 2 * R, cy = top + R;
+
+  function again() {
+    const step = bar.get();
+    clear(svg);
+    seg(svg, left, top, right, top, C.ink, { width: 2 });
+    seg(svg, left, top + H, right, top + H, C.ink, { width: 2 });
+    seg(svg, left, top, left, top + H, C.ink, { width: 2 });
+    seg(svg, right, top, right, top + H, C.ink, { width: 2 });
+    seg(svg, div, top, div, top + H, step >= 1 ? C.amber : C.ink, { width: step >= 1 ? 2.5 : 2 });
+
+    S("circle", { cx: div + R, cy, r: R, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: left + Rs, cy: top + Rs, r: Rs, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: left + Rs, cy: top + 3 * Rs, r: Rs, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+
+    seg(svg, right + 28, top, right + 28, top + H, C.red, { width: 2 });
+    for (const yy of [top, top + H]) seg(svg, right + 22, yy, right + 34, yy, C.red, { width: 2 });
+    lab(svg, right + 38, cy + 4, "40 cm", C.red);
+
+    if (step >= 1) {
+      seg(svg, div + R, top, div + R, top + H, C.blue, { width: 3 });
+      lab(svg, div + R + 8, cy - 8, "大圓直徑", C.blue);
+      lab(svg, div + R - 10, cy + 20, "= 40 cm", C.blue);
+    }
+    if (step >= 2) {
+      seg(svg, left + Rs, top, left + Rs, top + 2 * Rs, C.green, { width: 3 });
+      lab(svg, left + 8, top + Rs - 8, "小圓直徑", C.green);
+      lab(svg, left + 8, top + Rs + 14, "= 20 cm", C.green);
+    }
+    if (step >= 3) {
+      seg(svg, left, top + H + 28, right, top + H + 28, C.amber, { width: 2 });
+      for (const x of [left, div, right]) seg(svg, x, top + H + 22, x, top + H + 34, C.amber, { width: 2 });
+      lab(svg, (left + div) / 2 - 10, top + H + 48, "20", C.amber);
+      lab(svg, (div + right) / 2 - 10, top + H + 48, "40", C.amber);
+      lab(svg, (left + right) / 2 - 24, top + H + 66, "寬 60 cm", C.amber);
+    }
+
+    if (step === 0) {
+      out.set("\\text{高度} = 40\\text{ cm}", true,
+        "長方形高度等於右邊大圓的直徑；左邊兩個小圓疊起來也剛好等於這個高度。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set("\\text{大圓直徑} = 40\\text{ cm}", true,
+        "大圓上下貼着長方形，所以直徑 = 高度 = 40 cm。", { yes: "大圓 d = 40" });
+    } else if (step === 2) {
+      out.set("\\text{小圓直徑} = 40 \\div 2 = 20\\text{ cm},\\quad r = 10\\text{ cm}", true,
+        "兩個相同小圓疊滿 40 cm，每個直徑 20 cm，半徑 10 cm。", { yes: "(a) 10 cm" });
+    } else if (step === 3) {
+      out.set("\\text{寬} = 20 + 40 = 60\\text{ cm}", true,
+        "左格寬 = 小圓直徑 20 cm，右格寬 = 大圓直徑 40 cm。", { yes: "寬 60" });
+    } else {
+      out.set("\\text{周界} = 2 \\times (60 + 40) = 200\\text{ cm}", true,
+        "長方形周界 = 2 × (長 + 寬) = 2 × (60 + 40) = 200 cm。", { yes: "(b) 200 cm" });
+    }
+  }
+
+  root.append(svg, bar.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q35: print p06 — rectangle with two identical side-by-side circles.
+ * Lock: print w/h ≈ 1.98 ≈ 2 ⇒ width = 4r, height = 2r.
+ * r = 15 ⇒ peri = 2*(60+30) = 180 cm (B).
+ * ------------------------------------------------------------------ */
+function q35TwinRect(root) {
+  root.append(question(
+    "長方形內有兩個相同的圓，半徑 15 cm。長方形周界是多少？"
+    + " A. 1800 cm  B. 180 cm  C. 120 cm  D. 90 cm",
+  ));
+  const svg = scene(560, 300);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const rSlider = slider({ label: "半徑 r（cm）", min: 5, max: 25, step: 1, value: 15, play: false });
+
+  function again() {
+    const r = rSlider.get();
+    const step = bar.get();
+    const PX = 3.2;
+    const R = r * PX;
+    const left = 80, top = 50, cy = top + R;
+    const width = 4 * R, height = 2 * R;
+    clear(svg);
+    S("rect", { x: left, y: top, width, height, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: left + R, cy, r: R, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: left + 3 * R, cy, r: R, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 1) {
+      seg(svg, left + R, cy, left + 2 * R, cy, C.green, { width: 3 });
+      lab(svg, left + R + 8, cy - 10, `r = ${r}`, C.green);
+      seg(svg, left + R, top, left + R, top + height, C.blue, { width: 2.5 });
+      lab(svg, left + R + 6, cy + 18, `高 = 2r = ${2 * r}`, C.blue);
+    }
+    if (step >= 2) {
+      seg(svg, left, top + height + 24, left + width, top + height + 24, C.amber, { width: 2 });
+      for (const x of [left, left + 2 * R, left + width]) seg(svg, x, top + height + 18, x, top + height + 30, C.amber, { width: 2 });
+      lab(svg, left + width / 2 - 30, top + height + 48, `寬 = 4r = ${4 * r}`, C.amber);
+    }
+    if (step === 0) {
+      out.set(`r = ${r}\\text{ cm}`, true,
+        "兩個相同的圓左右緊貼，並貼着長方形的四邊。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`\\text{高} = 2r = ${2 * r}\\text{ cm}`, true,
+        "圓上下貼邊，所以長方形高度 = 直徑 = 2r。", { yes: "高 = 2r" });
+    } else if (step === 2) {
+      out.set(`\\text{寬} = 4r = ${4 * r}\\text{ cm}`, true,
+        "兩個圓並排貼邊，寬度 = 兩個直徑 = 4r。", { yes: "寬 = 4r" });
+    } else {
+      out.set(`\\text{周界} = 2(4r + 2r) = 12r = ${12 * r}\\text{ cm}`, true,
+        `周界 = 2 × (寬 + 高) = 2 × (${4 * r} + ${2 * r}) = ${12 * r} cm。r = 15 時是 180 cm（B）。`, { yes: "180 cm" });
+    }
+  }
+
+  rSlider.on(again);
+  root.append(svg, bar.el, rSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q38: print p07 — G centre; inscribed square EBCD; AG down through F
+ * on EB. Lock: circle rms≈1.49; F depth ≈ −0.69R ≈ −1/√2.
+ * FG is not a radius (F inside on chord EB) → not correct = B.
+ * ------------------------------------------------------------------ */
+function q38FgNotRadius(root) {
+  root.append(question(
+    "圖中 G 是圓心。哪一項不正確？"
+    + " A. BD 是直徑  B. FG 是半徑  C. BC 比 BD 短  D. AG = CG",
+  ));
+  const svg = scene(560, 360);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const cx = 280, cy = 175, R = 130;
+  const s = R / Math.SQRT2;
+
+  function again() {
+    const step = bar.get();
+    clear(svg);
+    circle(svg, cx, cy, R);
+    const E = [cx - s, cy - s], B = [cx + s, cy - s], Cpt = [cx + s, cy + s], D = [cx - s, cy + s];
+    const A = [cx, cy - R], F = [cx, cy - s], G = [cx, cy];
+
+    for (const [a, b] of [[E, B], [B, Cpt], [Cpt, D], [D, E]]) {
+      seg(svg, a[0], a[1], b[0], b[1], step >= 2 ? C.amber : C.ink, { width: step >= 2 ? 2.6 : 1.8 });
+    }
+    for (const P of [B, Cpt, D]) seg(svg, G[0], G[1], P[0], P[1], C.grey, { width: 1.4 });
+    seg(svg, A[0], A[1], G[0], G[1], step >= 1 ? C.blue : C.ink, { width: step >= 1 ? 2.8 : 2 });
+    if (step >= 1) {
+      seg(svg, G[0], G[1], B[0], B[1], C.green, { width: 2.4 });
+      seg(svg, G[0], G[1], Cpt[0], Cpt[1], C.green, { width: 2.4 });
+      seg(svg, B[0], B[1], D[0], D[1], C.blue, { dash: "6 4", width: 2 });
+      lab(svg, (B[0] + D[0]) / 2 + 12, (B[1] + D[1]) / 2, "BD", C.blue);
+    }
+    if (step >= 2) {
+      seg(svg, E[0], E[1], B[0], B[1], C.amber, { width: 3.2 });
+      lab(svg, (E[0] + B[0]) / 2 - 10, E[1] - 10, "EB", C.amber);
+    }
+    if (step >= 3) {
+      seg(svg, F[0], F[1], G[0], G[1], C.red, { width: 3.2 });
+      lab(svg, F[0] + 14, (F[1] + G[1]) / 2, "FG", C.red);
+      T(svg, F[0] + 16, F[1] - 4, "F 在弦上", {
+        class: "g-lab", "font-size": 13, "font-weight": 700, fill: C.red,
+      });
+    }
+
+    dot(svg, G[0], G[1], step >= 1 ? C.blue : C.ink);
+    lab(svg, G[0] + 10, G[1] + 18, "G", step >= 1 ? C.blue : C.ink);
+    lab(svg, A[0] - 4, A[1] - 10, "A");
+    lab(svg, E[0] - 16, E[1] - 4, "E");
+    lab(svg, B[0] + 8, B[1] - 4, "B");
+    lab(svg, Cpt[0] + 8, Cpt[1] + 14, "C");
+    lab(svg, D[0] - 16, D[1] + 14, "D");
+    dot(svg, F[0], F[1], step >= 2 ? C.amber : C.ink);
+    lab(svg, F[0] - 14, F[1] - 8, "F", step >= 2 ? C.amber : C.ink);
+
+    if (step === 0) {
+      out.set("\\text{G 是圓心}", true,
+        "先認圓心 G，以及內接四邊形 EBCD 與豎線 AG。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set("\\text{BD 過 G → 直徑；AG、BG、CG 都是半徑}", true,
+        "A、B、C、D 都在圓周上且連到 G，所以 AG = BG = CG = 半徑；BD 穿過圓心，是直徑。（A、D 對；BC 是弦，比直徑 BD 短，C 對）", { yes: "半徑／直徑" });
+    } else if (step === 2) {
+      out.set("\\text{F = AG} \\cap \\text{EB，F 在弦 EB 上}", true,
+        "F 是 AG 與正方形頂邊 EB 的交點，在圓內的弦上，不是圓周上的點。", { yes: "F 在弦上" });
+    } else if (step === 3) {
+      out.set("\\text{FG 不是半徑}", true,
+        "半徑必須一端在圓心、另一端在圓周。F 不在圓周，所以 FG 不是半徑。", { yes: "FG ≠ 半徑" });
+    } else {
+      out.set("\\text{not correct} = \\text{B}", true,
+        "不正確的是 B（FG is the radius）。A、C、D 都正確。", { yes: "B" });
+    }
+  }
+
+  root.append(svg, bar.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q43: three equal tangent circles; A,B,C centres; peri(△ABC)=54.
+ * Each side = 2r = d ⇒ d = 54/3 = 18 cm.
+ * ------------------------------------------------------------------ */
+function q43ThreeTangent(root) {
+  root.append(question(
+    "三個相同的圓，A、B、C 是圓心。△ABC 周界 54 cm。直徑是多少？",
+  ));
+  const svg = scene(560, 360);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const periSlider = slider({ label: "△ABC 周界（cm）", min: 30, max: 90, step: 6, value: 54, play: false });
+
+  function again() {
+    const peri = periSlider.get();
+    const d = peri / 3;
+    const r = d / 2;
+    const step = bar.get();
+    const PX = 4.2;
+    const R = r * PX;
+    const By = 260, Bx = 180, Cx = 180 + 2 * R, Cy = 260;
+    const Ax = (Bx + Cx) / 2, Ay = By - R * Math.sqrt(3);
+    clear(svg);
+    for (const [cx0, cy0] of [[Ax, Ay], [Bx, By], [Cx, Cy]]) {
+      S("circle", { cx: cx0, cy: cy0, r: R, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    }
+    if (step >= 1) {
+      for (const [a, b] of [[[Ax, Ay], [Bx, By]], [[Ax, Ay], [Cx, Cy]], [[Bx, By], [Cx, Cy]]]) {
+        seg(svg, a[0], a[1], b[0], b[1], C.amber, { width: 2.8 });
+      }
+    }
+    if (step >= 2) {
+      seg(svg, Bx, By + 28, Cx, Cy + 28, C.green, { width: 2.5 });
+      for (const x of [Bx, Cx]) seg(svg, x, By + 22, x, By + 34, C.green, { width: 2 });
+      lab(svg, (Bx + Cx) / 2 - 36, By + 52, `BC = 2r = ${fmt(d)} cm`, C.green);
+    }
+    for (const [p, name] of [[[Ax, Ay], "A"], [[Bx, By], "B"], [[Cx, Cy], "C"]]) {
+      dot(svg, p[0], p[1]);
+      lab(svg, p[0] + 8, p[1] - 8, name);
+    }
+
+    if (step === 0) {
+      out.set("\\text{三圓相同且兩兩外切}", true,
+        "A、B、C 是三個相同圓的圓心，圓與圓外切。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set("\\text{AB} = \\text{BC} = \\text{CA} = 2r", true,
+        "外切時圓心距 = 兩半徑之和 = 2r = 直徑。所以 △ABC 是等邊三角形。", { yes: "邊 = 直徑" });
+    } else if (step === 2) {
+      out.set(`\\text{周界} = 3 \\times 2r = ${peri}\\text{ cm}`, true,
+        `三邊都是直徑，周界 = 3 × 直徑 = ${peri} cm。`, { yes: "3d = 周界" });
+    } else {
+      out.set(`\\text{直徑} = ${peri} \\div 3 = ${fmt(d)}\\text{ cm}`, true,
+        `直徑 = 周界 ÷ 3 = ${peri} ÷ 3 = ${fmt(d)} cm。`, { yes: "18 cm" });
+    }
+  }
+
+  periSlider.on(again);
+  root.append(svg, bar.el, periSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q44: X large, Y small; R_X = 3 R_Y; R_Y = 2.5 m; BCXY rectangle.
+ * XY = R_X + R_Y = 10; height = R_X = 7.5; peri = 35.
+ * ------------------------------------------------------------------ */
+function q44BCXY(root) {
+  root.append(question(
+    "X、Y 是圓心。小圓半徑 2.5 m，大圓半徑是小圓的 3 倍。BCXY 是長方形。"
+    + "（a）BC 與 XY？（b）BCXY 周界？",
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const rSlider = slider({ label: "小圓半徑 r（m）", min: 1, max: 5, step: 0.5, value: 2.5, play: false });
+
+  function again() {
+    const rs = rSlider.get();
+    const rl = 3 * rs;
+    const step = bar.get();
+    const PX = 14;
+    const Rs = rs * PX, Rl = rl * PX;
+    const X = [120, 70], Y = [120 + Rl + Rs, 70];
+    const Cpt = [X[0], X[1] + Rl], B = [Y[0], Y[1] + Rl];
+    const A = [Y[0], Y[1] + Rs];
+    clear(svg);
+    S("circle", { cx: X[0], cy: X[1], r: Rl, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: Y[0], cy: Y[1], r: Rs, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("path", {
+      d: `M${X[0]},${X[1]} L${Y[0]},${Y[1]} L${B[0]},${B[1]} L${Cpt[0]},${Cpt[1]} Z`,
+      fill: "rgba(255,200,80,0.18)", stroke: step >= 2 ? C.amber : C.ink, "stroke-width": 2.4,
+    }, svg);
+
+    if (step >= 1) {
+      seg(svg, X[0], X[1], X[0] + Rl, X[1], C.blue, { width: 3 });
+      lab(svg, X[0] + Rl / 2 - 20, X[1] - 10, `R = ${fmt(rl)}`, C.blue);
+      seg(svg, Y[0], Y[1], Y[0] + Rs, Y[1], C.green, { width: 3 });
+      lab(svg, Y[0] + 4, Y[1] - 12, `r = ${fmt(rs)}`, C.green);
+    }
+    if (step >= 2) {
+      seg(svg, X[0], X[1], Y[0], Y[1], C.amber, { width: 3 });
+      lab(svg, (X[0] + Y[0]) / 2 - 24, X[1] - 14, `XY = ${fmt(rl + rs)}`, C.amber);
+      seg(svg, X[0], X[1], Cpt[0], Cpt[1], C.red, { width: 2.5 });
+      lab(svg, X[0] - 52, (X[1] + Cpt[1]) / 2, `高 ${fmt(rl)}`, C.red);
+    }
+    if (step >= 3) {
+      seg(svg, Cpt[0], Cpt[1] + 18, B[0], B[1] + 18, C.amber, { width: 2.5 });
+      lab(svg, (Cpt[0] + B[0]) / 2 - 24, Cpt[1] + 40, `BC = XY = ${fmt(rl + rs)}`, C.amber);
+    }
+
+    dot(svg, X[0], X[1]); lab(svg, X[0] - 16, X[1] - 8, "X");
+    dot(svg, Y[0], Y[1]); lab(svg, Y[0] + 8, Y[1] - 8, "Y");
+    lab(svg, Cpt[0] - 14, Cpt[1] + 16, "C");
+    lab(svg, B[0] + 6, B[1] + 16, "B");
+    lab(svg, A[0] + 8, A[1] + 4, "A");
+    dot(svg, A[0], A[1]);
+
+    if (step === 0) {
+      out.set(`r = ${fmt(rs)}\\text{ m},\\quad R = 3r`, true,
+        "大圓圓心 X、小圓圓心 Y；兩圓外切；BCXY 是長方形。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`R = 3 \\times ${fmt(rs)} = ${fmt(rl)}\\text{ m}`, true,
+        "大圓半徑是小圓的 3 倍。", { yes: "R = 7.5" });
+    } else if (step === 2) {
+      out.set(`\\text{XY} = R + r = ${fmt(rl + rs)}\\text{ m},\\quad \\text{高} = R = ${fmt(rl)}\\text{ m}`, true,
+        "外切時 XY = R + r；長方形高度 = XC = 大圓半徑 R。", { yes: "XY, 高" });
+    } else if (step === 3) {
+      out.set(`\\text{BC} = \\text{XY} = ${fmt(rl + rs)}\\text{ m}`, true,
+        "長方形對邊相等，所以 BC = XY。", { yes: "(a) 10 m" });
+    } else {
+      out.set(`\\text{周界} = 2(${fmt(rl + rs)} + ${fmt(rl)}) = ${fmt(2 * (rl + rs + rl))}\\text{ m}`, true,
+        `周界 = 2 × (XY + 高) = 2 × (${fmt(rl + rs)} + ${fmt(rl)}) = ${fmt(2 * (2 * rl + rs))} m。`, { yes: "(b) 35 m" });
+    }
+  }
+
+  rSlider.on(again);
+  root.append(svg, bar.el, rSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q45: nested A⊃B⊃C sharing left tangent; Q = centre of A on rim of B;
+ * P = centre of B on rim of C. Lock: left_spread≈1.1 px; ratios ≈ 1/2.
+ * d_A = 26 ⇒ r_C = 26/8 = 3.25 cm.
+ * ------------------------------------------------------------------ */
+function q45NestedHalve(root) {
+  root.append(question(
+    "P 是圓 B 的圓心，Q 是圓 A 的圓心。圓 A 直徑 26 cm。圓 C 的半徑是多少？",
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const dSlider = slider({ label: "圓 A 直徑（cm）", min: 8, max: 40, step: 2, value: 26, play: false });
+
+  function again() {
+    const dA = dSlider.get();
+    const rA = dA / 2, rB = rA / 2, rC = rB / 2;
+    const step = bar.get();
+    const PX = 8.5;
+    const RA = rA * PX, RB = rB * PX, RC = rC * PX;
+    const left = 70, cy = 170;
+    const Q = [left + RA, cy];
+    const P = [left + RB, cy];
+    const Oc = [left + RC, cy];
+    clear(svg);
+    S("circle", { cx: Q[0], cy: Q[1], r: RA, fill: "none", stroke: C.ink, "stroke-width": 2.2 }, svg);
+    S("circle", { cx: P[0], cy: P[1], r: RB, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx: Oc[0], cy: Oc[1], r: RC, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
+
+    // Diameter line through shared left contact and centres (print has this ink).
+    seg(svg, left, cy, left + 2 * RA, cy, step >= 1 ? C.amber : C.grey, { width: step >= 1 ? 2.4 : 1.5 });
+
+    /* Print p09 labels — always on (step 0 too): A outside top-right of large rim;
+     * B above B's top arc; C inside small circle (leftish); P/Q as X at centres of B/A
+     * with letters to the RIGHT of the mark (print lock). */
+    lab(svg, Q[0] + RA * 0.55, cy - RA * 0.72, "A", C.ink);
+    lab(svg, P[0] - 4, cy - RB - 14, "B", C.ink);
+    lab(svg, Oc[0] - RC * 0.25, cy - 6, "C", C.ink);
+    // X marks at Q (centre of A = right rim of B) and P (centre of B = right rim of C)
+    seg(svg, Q[0] - 5, Q[1] - 5, Q[0] + 5, Q[1] + 5, C.ink, { width: 1.8 });
+    seg(svg, Q[0] - 5, Q[1] + 5, Q[0] + 5, Q[1] - 5, C.ink, { width: 1.8 });
+    seg(svg, P[0] - 5, P[1] - 5, P[0] + 5, P[1] + 5, C.ink, { width: 1.8 });
+    seg(svg, P[0] - 5, P[1] + 5, P[0] + 5, P[1] - 5, C.ink, { width: 1.8 });
+    T(svg, Q[0] + 10, Q[1] + 5, "Q", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.ink });
+    T(svg, P[0] + 10, P[1] + 5, "P", { class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.ink });
+
+    if (step >= 2) {
+      seg(svg, left, cy - 28, left + 2 * RA, cy - 28, C.red, { width: 2 });
+      lab(svg, left + RA - 30, cy - 40, `直徑 A = ${dA} cm`, C.red);
+      lab(svg, P[0] - 40, cy + 40, "Q 在圓 B 上", C.amber);
+    }
+    if (step >= 3) {
+      lab(svg, Oc[0] - 30, cy + 56, "P 在圓 C 上", C.blue);
+      seg(svg, left, cy + 70, left + 2 * RC, cy + 70, C.green, { width: 2 });
+      lab(svg, left + RC - 20, cy + 88, "2r_C", C.green);
+    }
+
+    if (step === 0) {
+      out.set("\\text{A} \\supset \\text{B} \\supset \\text{C}\\text{，左側相切}", true,
+        "三個圓左邊貼齊；Q 是 A 的圓心，P 是 B 的圓心。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set("\\text{Q 在 B 上} \\Rightarrow r_B = r_A / 2", true,
+        "Q 既是 A 的圓心，又在 B 的圓周上，且左端對齊，所以 B 的直徑 = A 的半徑。", { yes: "B 減半" });
+    } else if (step === 2) {
+      out.set("\\text{P 在 C 上} \\Rightarrow r_C = r_B / 2 = r_A / 4", true,
+        "同理，P 在 C 的圓周上，C 的直徑 = B 的半徑，所以半徑再減半。", { yes: "C 再半" });
+    } else if (step === 3) {
+      out.set(`r_A = ${dA}/2 = ${fmt(rA)},\\quad r_C = r_A/4 = ${fmt(rC)}`, true,
+        `r_C = 直徑 A ÷ 2 ÷ 2 ÷ 2 = ${dA} ÷ 8 = ${fmt(rC)} cm。`, { yes: "÷8" });
+    } else {
+      out.set(`r_C = ${fmt(rC)}\\text{ cm}`, true,
+        `圓 C 的半徑是 ${fmt(rC)} cm。`, { yes: "3.25 cm" });
+    }
+  }
+
+  dSlider.on(again);
+  root.append(svg, bar.el, dSlider.el, out.el);
+  again();
+}
+
+
 const REGISTRY = {
   q1: (root) => circleParts(root, "每一條直徑都穿過圓內同一個點。這個點叫做什麼？"),
   q2: (root) => circleParts(root, "由圓心畫到圓周的線段，叫做什麼？"),
@@ -1472,6 +1920,13 @@ const REGISTRY = {
 
   q36: (root) => circlesInRow(root, "四個相同的圓，直徑 24 cm。圖中每個圓都經過下一個圓的圓心。AB 有多長？", { count: 4, start: 12, overlap: true }),
   hw12: (root) => circlesInRow(root, "五個等圓，每個半徑 12 cm。AB 有多長？", { count: 5, start: 12 }),
+
+  q24: (root) => q24RectStack(root),
+  q35: (root) => q35TwinRect(root),
+  q38: (root) => q38FgNotRadius(root),
+  q43: (root) => q43ThreeTangent(root),
+  q44: (root) => q44BCXY(root),
+  q45: (root) => q45NestedHalve(root),
 
   q40: (root) => overlapCircles(root, "兩個圓互相穿過對方的圓心，PQ = 48 cm。求半徑與菱形周界。"),
 };
