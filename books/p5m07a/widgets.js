@@ -940,16 +940,16 @@ function ayNotDiameter(root) {
     }
 
     if (step === 0) {
-      out.set("\text{AX、CX 是半徑}", true,
+      out.set("\\text{AX、CX 是半徑}", true,
         "下一步：由等長半徑推出 X 的身份。", { yes: "AX, CX" });
     } else if (step === 1) {
-      out.set("\text{X is the center; BX is also a radius.}", true,
+      out.set("\\text{X is the center; BX is also a radius.}", true,
         "AX、CX 都是半徑，所以 X 是圓心；BX 同樣由圓心到圓周，也是半徑。（A、C、D 都對）", { yes: "X = 圓心" });
     } else if (step === 2) {
-      out.set("\text{Y is on chord BC, not the far rim.}\Rightarrow\text{AY is not a diameter.}", true,
+      out.set("\\text{Y is on chord BC, not the far rim.}\\Rightarrow\\text{AY is not a diameter.}", true,
         "AY 雖經 X，但 Y 在弦 BC 上、未到對面圓周，所以 AY 不是直徑。說「AY 是直徑」不正確。", { yes: "不是直徑" });
     } else {
-      out.set("\text{not correct} = \text{B}", true,
+      out.set("\\text{not correct} = \\text{B}", true,
         "不正確的是 B（AY is the diameter）。A、C、D 都正確。", { yes: "B" });
     }
   }
