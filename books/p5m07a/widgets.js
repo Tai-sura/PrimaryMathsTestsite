@@ -1739,28 +1739,41 @@ function q43ThreeTangent(root) {
 }
 
 /* ------------------------------------------------------------------ *
- * q44: X large, Y small; R_X = 3 R_Y; R_Y = 2.5 m; BCXY rectangle.
- * XY = R_X + R_Y = 10; height = R_X = 7.5; peri = 35.
+ * q44: print p08 — X large, Y small; R_X = 3 R_Y; BCXY rectangle.
+ * Print lock 2026-12-06 v250 (crops/q44_final_tight.jpg):
+ *   X_rim rms≈1.18; Y_rim rms≈1.19; XY/XC/YB/BC ink mean <0.4;
+ *   A = small east rim (3 o'clock), delta≈1.20 px (letter ink ignored).
+ *   gate max ≈1.20 px ≤ 1.5. Overlay: overlays/q44_v250_lock.png
+ * Scene: taller canvas + X placed so large top arc clears margin
+ * (old scene(560,340) with Xy=70 clipped Rl=105 above y=0).
+ * A = [Yx+Rs, Yy] (print rightmost of small), NOT on YB.
+ * XY = R+r = 10; height = R = 7.5; peri = 35. ANS unchanged.
  * ------------------------------------------------------------------ */
 function q44BCXY(root) {
   root.append(question(
     "X、Y 是圓心。小圓半徑 2.5 m，大圓半徑是小圓的 3 倍。BCXY 是長方形。"
     + "（a）BC 與 XY？（b）BCXY 周界？",
   ));
-  const svg = scene(560, 340);
+  // Height must fit 2R + margins at slider max r=5 (R=15·PX).
+  const svg = scene(560, 420);
   const out = readout();
   const bar = stepBar(4, () => again());
   const rSlider = slider({ label: "小圓半徑 r（m）", min: 1, max: 5, step: 0.5, value: 2.5, play: false });
+  const M = 18;          // canvas margin (px)
+  const PX = 12.5;       // scene px per metre; keeps r≤5 fully inside
 
   function again() {
     const rs = rSlider.get();
     const rl = 3 * rs;
     const step = bar.get();
-    const PX = 14;
     const Rs = rs * PX, Rl = rl * PX;
-    const X = [120, 70], Y = [120 + Rl + Rs, 70];
+    // Place X so the large top arc clears the top margin: Xy = M + Rl
+    const X = [M + Rl, M + Rl];
+    const Y = [X[0] + Rl + Rs, X[1]];
     const Cpt = [X[0], X[1] + Rl], B = [Y[0], Y[1] + Rl];
-    const A = [Y[0], Y[1] + Rs];
+    // Print: A is the rightmost point of the small circle (3 o'clock),
+    // level with Y, just outside side YB — NOT the 6 o'clock point on YB.
+    const A = [Y[0] + Rs, Y[1]];
     clear(svg);
     S("circle", { cx: X[0], cy: X[1], r: Rl, fill: C.blueSoft, stroke: C.ink, "stroke-width": 2 }, svg);
     S("circle", { cx: Y[0], cy: Y[1], r: Rs, fill: C.greenSoft, stroke: C.ink, "stroke-width": 2 }, svg);
@@ -1770,32 +1783,36 @@ function q44BCXY(root) {
     }, svg);
 
     if (step >= 1) {
-      seg(svg, X[0], X[1], X[0] + Rl, X[1], C.blue, { width: 3 });
-      lab(svg, X[0] + Rl / 2 - 20, X[1] - 10, `R = ${fmt(rl)}`, C.blue);
-      seg(svg, Y[0], Y[1], Y[0] + Rs, Y[1], C.green, { width: 3 });
-      lab(svg, Y[0] + 4, Y[1] - 12, `r = ${fmt(rs)}`, C.green);
+      // R along upper-left radius (NW), away from XY label band
+      const ux = X[0] - Rl * 0.70, uy = X[1] - Rl * 0.70;
+      seg(svg, X[0], X[1], ux, uy, C.blue, { width: 3 });
+      lab(svg, ux - 8, uy - 6, `R = ${fmt(rl)}`, C.blue);
+      // r along YA (east to A) — the print radius that ends at A
+      seg(svg, Y[0], Y[1], A[0], A[1], C.green, { width: 3 });
+      lab(svg, (Y[0] + A[0]) / 2 - 6, Y[1] - 14, `r = ${fmt(rs)}`, C.green);
     }
     if (step >= 2) {
       seg(svg, X[0], X[1], Y[0], Y[1], C.amber, { width: 3 });
-      lab(svg, (X[0] + Y[0]) / 2 - 24, X[1] - 14, `XY = ${fmt(rl + rs)}`, C.amber);
+      // XY label ABOVE the chord, clear of R/r labels
+      lab(svg, (X[0] + Y[0]) / 2 - 28, X[1] - 22, `XY = ${fmt(rl + rs)}`, C.amber);
       seg(svg, X[0], X[1], Cpt[0], Cpt[1], C.red, { width: 2.5 });
-      lab(svg, X[0] - 52, (X[1] + Cpt[1]) / 2, `高 ${fmt(rl)}`, C.red);
+      lab(svg, X[0] - 56, (X[1] + Cpt[1]) / 2 + 4, `高 ${fmt(rl)}`, C.red);
     }
     if (step >= 3) {
       seg(svg, Cpt[0], Cpt[1] + 18, B[0], B[1] + 18, C.amber, { width: 2.5 });
-      lab(svg, (Cpt[0] + B[0]) / 2 - 24, Cpt[1] + 40, `BC = XY = ${fmt(rl + rs)}`, C.amber);
+      lab(svg, (Cpt[0] + B[0]) / 2 - 28, Cpt[1] + 40, `BC = XY = ${fmt(rl + rs)}`, C.amber);
     }
 
     dot(svg, X[0], X[1]); lab(svg, X[0] - 16, X[1] - 8, "X");
-    dot(svg, Y[0], Y[1]); lab(svg, Y[0] + 8, Y[1] - 8, "Y");
+    // Y label above centre so it does not collide with A on the right
+    dot(svg, Y[0], Y[1]); lab(svg, Y[0] - 4, Y[1] - 14, "Y");
     lab(svg, Cpt[0] - 14, Cpt[1] + 16, "C");
     lab(svg, B[0] + 6, B[1] + 16, "B");
-    lab(svg, A[0] + 8, A[1] + 4, "A");
-    dot(svg, A[0], A[1]);
+    dot(svg, A[0], A[1]); lab(svg, A[0] + 8, A[1] + 5, "A");
 
     if (step === 0) {
       out.set(`r = ${fmt(rs)}\\text{ m},\\quad R = 3r`, true,
-        "大圓圓心 X、小圓圓心 Y；兩圓外切；BCXY 是長方形。", { yes: "認圖" });
+        "大圓圓心 X、小圓圓心 Y；兩圓外切；BCXY 是長方形。A 在小圓最右點。", { yes: "認圖" });
     } else if (step === 1) {
       out.set(`R = 3 \\times ${fmt(rs)} = ${fmt(rl)}\\text{ m}`, true,
         "大圓半徑是小圓的 3 倍。", { yes: "R = 7.5" });
