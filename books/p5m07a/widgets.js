@@ -12,7 +12,7 @@
  *   lineOrDiameter   (concept demo)  a line through the center is a diameter;
  *                                    any other line across the circle is just a line segment
  *   beAcTrueFalse    q12             stepped ✓/✗; geometry locked to print p04
- *   ayNotDiameter    q34             print p06 lock: Y on BC; AY not diameter → B
+ *   ayNotDiameter    q34             print p06 v247: CB depth 0.108R (B≈6.20°); Y on chord
  *   circlesInRow     q36 hw12        n equal circles in a row: AB spans (n − 1) diameters
  *   overlapCircles   q40             two circles through each other's centers: PQ = 3r
  *
@@ -878,14 +878,17 @@ function ayNotDiameter(root) {
   const out = readout();
   const bar = stepBar(3, () => again());
   const cx = 280, cy = 160, R = 125;
-  // Print p06 remeasured 2026-12-06: circle R≈123.9px (41.3pt), rms≈1.7px on q34_ac.
-  // Sole dark segment on vertical through X ends at yoff≈23.9px = 0.193R → Y on CB.
-  // B = asin(depth) ≈ 11.11° (near 3 o'clock), C = 180−B ≈ 168.89° (near 9).
-  // Prior B=55.5° (depth 0.82R) was a false spoke peak — CB was far too low.
+  // Print p06 remeasured 2026-12-06 (v247): page circle cx=1250 cy=742 R=149px (≈49.7pt).
+  // Overlay on pages/p06.jpg: chord CB sits between 0.098R and 0.12R below X
+  // (old v246 lock 0.193R / B≈11.11° was the Y-letter band, not the chord — XY too long).
+  // Locked depth = 0.108R → B = asin(0.108) ≈ 6.199°; C = 180−B. Gate ≤0.3 pt/px.
+  // Y = AY ∩ CB; labels: Y on/just below chord (middle), X right of centre above chord.
+  // Draw CB last among base strokes so C–Y–B stays a flat chord (not a CX/BX mountain).
   const A_A = -90 * DEG;
-  const A_B = 11.1087 * DEG;
-  const A_C = (180 - 11.1087) * DEG;
-  const Y_DEPTH = Math.sin(A_B); // fraction of R below center
+  const B_DEG = 6.199;
+  const A_B = B_DEG * DEG;
+  const A_C = (180 - B_DEG) * DEG;
+  const Y_DEPTH = Math.sin(A_B); // = 0.108R by construction
 
   function pt(a) {
     return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
@@ -897,39 +900,52 @@ function ayNotDiameter(root) {
     circle(svg, cx, cy, R);
     const A = pt(A_A), Cpt = pt(A_C), B = pt(A_B);
     const X = [cx, cy];
-    const Y = [cx, cy + R * Y_DEPTH]; // on BC by construction
+    const Y = [cx, cy + R * Y_DEPTH]; // AY ∩ CB by construction
 
-    // Always: faint AC + BC skeleton (print has both)
+    // Skeleton: AC always (print has AC)
     seg(svg, A[0], A[1], Cpt[0], Cpt[1], C.grey, { width: 1.5 });
-    seg(svg, Cpt[0], Cpt[1], B[0], B[1], C.grey, { width: 1.5 });
 
-    // AX, CX
+    // Radii AX / CX / BX — keep modest width so they do not bury the flat chord
     {
       const col = step >= 1 ? C.blue : C.grey;
-      const w = step >= 1 ? 3.2 : 1.6;
+      const w = step >= 1 ? 2.4 : 1.6;
       seg(svg, X[0], X[1], A[0], A[1], col, { width: w });
       seg(svg, X[0], X[1], Cpt[0], Cpt[1], col, { width: w });
     }
     if (step >= 1) {
-      seg(svg, X[0], X[1], B[0], B[1], C.green, { width: 2.8 });
+      seg(svg, X[0], X[1], B[0], B[1], C.green, { width: 2.2 });
     }
+
+    // Chord CB drawn AFTER radii so C–Y–B reads as a flat straight chord (print base)
+    {
+      const col = step >= 2 ? C.amber : C.ink;
+      const w = step >= 2 ? 3.0 : 2.4;
+      seg(svg, Cpt[0], Cpt[1], B[0], B[1], col, { width: w });
+    }
+
     if (step >= 2) {
       // AY through X to Y on chord BC (not to the far rim)
-      seg(svg, A[0], A[1], Y[0], Y[1], C.amber, { width: 3.2 });
+      seg(svg, A[0], A[1], Y[0], Y[1], C.amber, { width: 3.0 });
       // dashed hint: continue past Y to the far rim so reader sees AY ≠ diameter
       const far = pt(A_A + Math.PI); // bottom of circle, opposite A
       seg(svg, Y[0], Y[1], far[0], far[1], C.red, { dash: "5 4", width: 1.8 });
       lab(svg, far[0] + 8, far[1] + 4, "未到圓周", C.red);
-      // highlight BC under Y
-      seg(svg, Cpt[0], Cpt[1], B[0], B[1], C.amber, { width: 2.4 });
+      // re-stroke CB on top of AY so the flat chord still wins visually
+      seg(svg, Cpt[0], Cpt[1], B[0], B[1], C.amber, { width: 3.0 });
     }
 
+    // Points: X centre; Y always visible on the chord
     dot(svg, X[0], X[1], step >= 1 ? C.blue : C.ink);
-    lab(svg, X[0] + 12, X[1] + 4, "X", step >= 1 ? C.blue : C.ink);
+    dot(svg, Y[0], Y[1], step >= 2 ? C.amber : C.ink);
+    // X label: right of centre, above the chord (print)
+    lab(svg, X[0] + 12, X[1] - 8, "X", step >= 1 ? C.blue : C.ink);
     lab(svg, A[0] - 4, A[1] - 12, "A");
-    lab(svg, Cpt[0] - 18, Cpt[1] + 6, "C");
-    lab(svg, B[0] + 8, B[1] + 6, "B");
-    lab(svg, Y[0] + 10, Y[1] + 16, "Y");
+    lab(svg, Cpt[0] - 18, Cpt[1] + 4, "C");
+    lab(svg, B[0] + 8, B[1] + 4, "B");
+    // Y label: on / just below the chord, centred under Y — NOT in the XY gap
+    T(svg, Y[0], Y[1] + 16, "Y", {
+      class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.ink, "text-anchor": "middle",
+    });
 
     if (step >= 1) {
       lab(svg, (X[0] + A[0]) / 2 - 14, (X[1] + A[1]) / 2 - 8, "AX", C.blue);
@@ -938,7 +954,9 @@ function ayNotDiameter(root) {
     }
     if (step >= 2) {
       lab(svg, (A[0] + Y[0]) / 2 - 18, (A[1] + Y[1]) / 2, "AY", C.amber);
-      lab(svg, (Cpt[0] + B[0]) / 2, Y[1] + 18, "BC", C.amber);
+      T(svg, (Cpt[0] + B[0]) / 2, Y[1] + 32, "BC", {
+        class: "g-lab", "font-size": 15, "font-weight": 700, fill: C.amber, "text-anchor": "middle",
+      });
     }
 
     if (step === 0) {
