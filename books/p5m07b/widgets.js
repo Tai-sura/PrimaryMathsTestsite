@@ -15,10 +15,14 @@
  *   q17  hexagon of 6 equilateral triangles side 24 → peri 144, diameter 48
  *   q18  concentric: R = 30, small diameter 36, find RS          (RS = R - d/2)
  *   q19  three mutually tangent: r = 8, 16, 24, triangle FGH      (perimeter = 96)
+ *   q20  2 equal overlapping circles in a rectangle (d=14 → area 294) — stepped
+ *   q21  4 equal circles in a square (area 100 → d = 5) — stepped
  *   q22  diameter AC ⊥ radius BO; area of triangle ABC
  *   q23  two large R and two small r = 9 round a rhombus, 84 cm   (side 21 -> R = 12)
  *   q24  large / medium / small, XY = 20, triangle XYZ = 60       (medium radius 10 -> square 100)
  *   q25  big circle with four equal circles centred on its rim    (PO = 3.2, PR = 6.4)
+ *   q26  2 large + 2 small centres → trapezium — stepped
+ *   q27  3 concentric circles, radii 1:2:3 — stepped
  *   q28  three equal circles overlapping by 4, small circle inside (AC = 20, small d = 10)
  *   q29  two squares + inscribed circles; YW diameter of circle X
  *
@@ -66,6 +70,36 @@ function triangleCentres(ra, rb, rc) {
   const x = (ac * ac + ab * ab - bc * bc) / (2 * ab);
   const y = Math.sqrt(Math.max(0, ac * ac - x * x));
   return [[0, 0], [ab, 0], [x, y]];
+}
+
+/** 逐步揭示：上一步／下一步／播放，加「第 n / N 步」。每格畫什麼由 widget 自己決定。 */
+function stepBar(max, onChange) {
+  let step = 0, timer = 0;
+  const label = H("span", { style: "align-self:center;color:#8a8f98;font-size:13px" });
+  const prev = H("button", { type: "button", onclick: () => go(step - 1) }, ["\u25C0 \u4E0A\u4E00\u6B65"]);
+  const next = H("button", { type: "button", onclick: () => go(step + 1) }, ["\u4E0B\u4E00\u6B65 \u25B6"]);
+  const play = H("button", { type: "button", onclick: () => {
+    if (step >= max) step = -1;
+    const tick = () => {
+      if (step >= max) { timer = 0; return; }
+      step += 1;
+      paint();
+      onChange(step);
+      timer = setTimeout(tick, 1500);
+    };
+    tick();
+  } }, ["\u25B6 \u64AD\u653E"]);
+  const el = H("div", { class: "g-btns" }, [prev, next, play, label]);
+  const stop = () => { if (timer) { clearTimeout(timer); timer = 0; } };
+  const paint = () => {
+    label.textContent = `\u7B2C ${step + 1} / ${max + 1} \u6B65`;
+    prev.disabled = step === 0;
+    next.disabled = step === max;
+    play.disabled = step === max;
+  };
+  const go = (s) => { stop(); step = Math.max(0, Math.min(max, s)); paint(); onChange(step); };
+  paint();
+  return { el, get: () => step, go };
 }
 
 const PRESETS = ["q18", "q19", "q22", "q23", "q24", "q25", "q28", "q29"];
@@ -873,6 +907,336 @@ function hexagonInCircle(root) {
 }
 
 
+
+/* ------------------------------------------------------------------ *
+ * q20: 2 identical circles in a rectangle; centres one radius apart.
+ * Print lock (p05 crop): centres ≈ 1.0·r apart; height = diameter;
+ * width = 3r. Letter-free figure — only centre dots.
+ * ANS: (14 + 14÷2)×14 = 294 cm².
+ * ------------------------------------------------------------------ */
+function q20RectOverlap(root) {
+  root.append(question(
+    "兩個一樣的圓在長方形內，直徑 14 cm；每個圓心在另一個圓周上。求長方形面積。",
+    [
+      "Let the diameter be $d = 14$ cm, so $r = 7$ cm.",
+      "Height $= d$; width $= 3r$; area $= 3r \\times d$.",
+    ],
+  ));
+  // Fit 3r-wide × 2r-tall figure with margins (slider max d=20 → r=10).
+  const svg = scene(560, 320);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const dSlider = slider({ label: "直徑 d（cm）", min: 8, max: 20, step: 1, value: 14, play: false });
+
+  function again() {
+    const d = dSlider.get();
+    const r = d / 2;
+    const step = bar.get();
+    const PX = 12;                         // px per cm; at d=20, width 360 + margins
+    const R = r * PX;
+    const left = 70, top = 40;
+    const L = [left + R, top + R];
+    const Rr = [left + R + R, top + R];    // centres one radius apart
+    const rect = [left, top, left + 3 * R, top + 2 * R];
+    clear(svg);
+    S("rect", {
+      x: rect[0], y: rect[1], width: 3 * R, height: 2 * R,
+      fill: "#f3f6fa", stroke: C.ink, "stroke-width": 2,
+    }, svg);
+    circleD(svg, L[0], L[1], R, "rgba(247,194,122,0.45)");
+    circleD(svg, Rr[0], Rr[1], R, "rgba(255,217,94,0.45)");
+    dotD(svg, L[0], L[1]);
+    dotD(svg, Rr[0], Rr[1]);
+
+    if (step >= 1) {
+      // height = diameter along left
+      segD(svg, left - 18, top, left - 18, top + 2 * R, C.blue, 2);
+      labD(svg, left - 28, top + R + 5, `高 = d = ${fmt(d)}`, C.blue, "end");
+    }
+    if (step >= 2) {
+      // centre-to-centre = r
+      segD(svg, L[0], L[1], Rr[0], Rr[1], C.green, 2.5);
+      labD(svg, (L[0] + Rr[0]) / 2, L[1] - 14, `圓心距 = r = ${fmt(r)}`, C.green);
+    }
+    if (step >= 3) {
+      // width = 3r along bottom
+      segD(svg, left, top + 2 * R + 22, left + 3 * R, top + 2 * R + 22, C.amber, 2.5);
+      labD(svg, left + 1.5 * R, top + 2 * R + 42, `闊 = 3r = ${fmt(3 * r)}`, C.amber);
+    }
+
+    const area = 3 * r * d;
+    if (step === 0) {
+      out.set(`d = ${fmt(d)}\\text{ cm},\\quad r = ${fmt(r)}\\text{ cm}`, true,
+        "兩個一樣的圓；每個圓心在另一個圓周上；圓貼著長方形的上下左右邊。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`\\text{高} = d = ${fmt(d)}\\text{ cm}`, true,
+        "圓貼著上下邊，所以長方形的高 = 直徑。", { yes: "高" });
+    } else if (step === 2) {
+      out.set(`\\text{圓心距} = r = ${fmt(r)}\\text{ cm}`, true,
+        "每個圓心在另一個圓周上，所以兩圓心相距一個半徑。", { yes: "圓心距" });
+    } else if (step === 3) {
+      out.set(`\\text{闊} = r + r + r = 3r = ${fmt(3 * r)}\\text{ cm}`, true,
+        "左緣到左圓心 = r，兩圓心 = r，右圓心到右緣 = r，合共 3r。", { yes: "闊" });
+    } else {
+      out.set(`\\text{面積} = ${fmt(3 * r)} \\times ${fmt(d)} = ${fmt(area)}\\text{ cm}^2`, true,
+        `面積 = 闊 × 高 = 3r × d = ${fmt(3 * r)} × ${fmt(d)} = ${fmt(area)} cm²。`, { yes: "294" });
+    }
+  }
+
+  dSlider.on(again);
+  root.append(svg, bar.el, dSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q21: 4 identical circles in a 2×2 pack inside a square.
+ * Print: square side = 2d; area 100 → side 10 → d = 5.
+ * No named points on print — only the square and four rims.
+ * ------------------------------------------------------------------ */
+function q21FourInSquare(root) {
+  root.append(question(
+    "正方形內有 4 個一樣的圓，正方形面積 100 cm²。每個圓的直徑是多少？",
+    [
+      "Area $100 = 10 \\times 10$, so the side is $10$ cm.",
+      "Side $= 2 \\times$ diameter, so diameter $= 5$ cm.",
+    ],
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const aSlider = slider({ label: "正方形面積（cm²）", min: 36, max: 196, step: 4, value: 100, play: false });
+
+  function again() {
+    const area = aSlider.get();
+    const side = Math.sqrt(area);
+    const d = side / 2;
+    const r = d / 2;
+    const step = bar.get();
+    const PX = 18;
+    const Slen = side * PX;
+    const R = r * PX;
+    const left = (560 - Slen) / 2, top = 28;
+    clear(svg);
+    S("rect", {
+      x: left, y: top, width: Slen, height: Slen,
+      fill: "#fff", stroke: C.ink, "stroke-width": 2.2,
+    }, svg);
+    const centres = [
+      [left + R, top + R],
+      [left + 3 * R, top + R],
+      [left + R, top + 3 * R],
+      [left + 3 * R, top + 3 * R],
+    ];
+    for (const [cx, cy] of centres) circleD(svg, cx, cy, R, "#f7c27a");
+
+    if (step >= 1) {
+      segD(svg, left, top - 16, left + Slen, top - 16, C.blue, 2);
+      labD(svg, left + Slen / 2, top - 28, `邊 = √${fmt(area)} = ${fmt(side)}`, C.blue);
+    }
+    if (step >= 2) {
+      // one row of two diameters
+      segD(svg, left, top + R, left + Slen, top + R, C.green, 2.5);
+      labD(svg, left + Slen / 2, top + R - 14, `邊 = 2 × 直徑`, C.green);
+    }
+
+    if (step === 0) {
+      out.set(`\\text{面積} = ${fmt(area)}\\text{ cm}^2`, true,
+        "4 個一樣的圓排成 2×2，貼著正方形的邊，相鄰圓亦相切。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`\\text{邊} = \\sqrt{${fmt(area)}} = ${fmt(side)}\\text{ cm}`, true,
+        "正方形面積 = 邊 × 邊。", { yes: "邊 10" });
+    } else if (step === 2) {
+      out.set(`\\text{邊} = 2 \\times \\text{直徑}`, true,
+        "橫向兩個直徑剛好等於正方形的邊。", { yes: "2d" });
+    } else {
+      out.set(`\\text{直徑} = ${fmt(side)} \\div 2 = ${fmt(d)}\\text{ cm}`, true,
+        `直徑 = 邊 ÷ 2 = ${fmt(side)} ÷ 2 = ${fmt(d)} cm。`, { yes: "5 cm" });
+    }
+  }
+
+  aSlider.on(again);
+  root.append(svg, bar.el, aSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q26: 2 large + 2 small circles; join centres → trapezium.
+ * Print lock (p07 yellow fills): small r≈55 px, large r≈86 px (ratio ≈1.56);
+ * small centres y≈90, large y≈236; both pairs externally tangent.
+ * Widget uses equal pairs + external tangency (topology), not letter ink.
+ * Centres: TL/TR small, BL/BR large. Letter-free print — we label centres
+ * only in teaching steps as A B C D for the quadrilateral.
+ * ------------------------------------------------------------------ */
+function q26TrapeziumCentres(root) {
+  root.append(question(
+    "兩個一樣的大圓、兩個一樣的小圓；把四個圓心連起來，這個四邊形是什麼？",
+    [
+      "Large centres are $2R$ apart; small centres are $2r$ apart.",
+      "The two horizontal sides are parallel and unequal → trapezium.",
+    ],
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(3, () => again());
+  const rSlider = slider({ label: "小圓半徑 r（cm）", min: 2, max: 6, step: 0.5, value: 4, play: false });
+
+  function again() {
+    const r = rSlider.get();
+    // Print ratio large/small ≈ 1.56; use 1.55 so external stack fits.
+    const R = r * 1.55;
+    const step = bar.get();
+    const PX = 14;
+    const rs = r * PX, Rl = R * PX;
+    const midX = 280;
+    const topY = 70, botY = topY + (rs + Rl);   // externally tangent vertically
+    const TL = [midX - rs, topY], TR = [midX + rs, topY];
+    const BL = [midX - Rl, botY], BR = [midX + Rl, botY];
+    // craft-paper rectangle
+    const pad = 16;
+    const rx0 = BL[0] - Rl - pad, ry0 = TL[1] - rs - pad;
+    const rx1 = BR[0] + Rl + pad, ry1 = BL[1] + Rl + pad;
+    clear(svg);
+    S("rect", {
+      x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0,
+      fill: "#d8e8f8", stroke: C.ink, "stroke-width": 1.6,
+    }, svg);
+    circleD(svg, TL[0], TL[1], rs, "#ffe9a8");
+    circleD(svg, TR[0], TR[1], rs, "#ffe9a8");
+    circleD(svg, BL[0], BL[1], Rl, "#ffe9a8");
+    circleD(svg, BR[0], BR[1], Rl, "#ffe9a8");
+
+    if (step >= 1) {
+      for (const [pt, nm] of [[TL, "A"], [TR, "B"], [BR, "C"], [BL, "D"]]) {
+        dotD(svg, pt[0], pt[1]);
+        labD(svg, pt[0] + 10, pt[1] - 8, nm);
+      }
+    }
+    if (step >= 2) {
+      S("path", {
+        d: `M${TL[0]},${TL[1]} L${TR[0]},${TR[1]} L${BR[0]},${BR[1]} L${BL[0]},${BL[1]} Z`,
+        fill: "rgba(255,200,80,0.22)", stroke: C.amber, "stroke-width": 2.6,
+      }, svg);
+      // re-dot on top
+      for (const pt of [TL, TR, BR, BL]) dotD(svg, pt[0], pt[1]);
+    }
+    if (step >= 3) {
+      segD(svg, TL[0], TL[1] - 14, TR[0], TR[1] - 14, C.blue, 2.5);
+      labD(svg, midX, TL[1] - 28, `AB = 2r = ${fmt(2 * r)}`, C.blue);
+      segD(svg, BL[0], BL[1] + 14, BR[0], BR[1] + 14, C.green, 2.5);
+      labD(svg, midX, BL[1] + 34, `DC = 2R = ${fmt(2 * R)}`, C.green);
+    }
+
+    if (step === 0) {
+      out.set(`r = ${fmt(r)}\\text{ cm},\\quad R \\approx ${fmt(R)}\\text{ cm}`, true,
+        "上面兩個小圓一樣大、下面兩個大圓一樣大；相鄰圓外切。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`A,B = \\text{小圓心},\\quad D,C = \\text{大圓心}`, true,
+        "標出四個圓心（教學用字母；印刷圖只有圓，沒有字母）。", { yes: "圓心" });
+    } else if (step === 2) {
+      out.set(`ABCD`, true,
+        "把四個圓心連起來，得到四邊形 ABCD。", { yes: "四邊形" });
+    } else {
+      out.set(`\\text{trapezium}`, true,
+        `AB ∥ DC（兩組圓心同高），但 AB = 2r ≠ DC = 2R，所以是梯形 trapezium。`, { yes: "梯形" });
+    }
+  }
+
+  rSlider.on(again);
+  root.append(svg, bar.el, rSlider.el, out.el);
+  again();
+}
+
+/* ------------------------------------------------------------------ *
+ * q27: 3 concentric circles, centre S; radii 1 : 2 : 3.
+ * Print: blue rims, S under the centre mark. Hand-drawn ratios ≈1:2:2.2;
+ * widget locks the stated 1:2:3 (cm truth), not letter ink.
+ * (a) middle d=20 → largest d=30; (b) largest d=48 → middle r=16.
+ * ------------------------------------------------------------------ */
+function q27ConcentricRatios(root) {
+  root.append(question(
+    "S 是三個同心圓的圓心。中圓半徑 = 2 × 小圓；大圓半徑 = 3 × 小圓。",
+    [
+      "(a) Middle diameter $20$ → largest diameter $30$.",
+      "(b) Largest diameter $48$ → middle radius $16$.",
+    ],
+  ));
+  const svg = scene(560, 340);
+  const out = readout();
+  const bar = stepBar(4, () => again());
+  const mode = slider({
+    label: "題目", min: 0, max: 1, step: 1, value: 0, play: false,
+    fmt: (v) => (v < 0.5 ? "(a) 中圓直徑 20" : "(b) 大圓直徑 48"),
+  });
+
+  function again() {
+    const partB = mode.get() >= 0.5;
+    const step = bar.get();
+    let small, middle, large;
+    if (!partB) {
+      middle = 10;                 // diameter 20
+      small = middle / 2;
+      large = 3 * small;
+    } else {
+      large = 24;                  // diameter 48
+      small = large / 3;
+      middle = 2 * small;
+    }
+    const PX = 5.2;
+    const cx = 280, cy = 170;
+    clear(svg);
+    S("circle", { cx, cy, r: large * PX, fill: "none", stroke: "#5ba4d6", "stroke-width": 2.4 }, svg);
+    S("circle", { cx, cy, r: middle * PX, fill: "none", stroke: "#5ba4d6", "stroke-width": 2.2 }, svg);
+    S("circle", { cx, cy, r: small * PX, fill: "none", stroke: "#5ba4d6", "stroke-width": 2 }, svg);
+    // centre mark + letter S below (print: letter under the mark)
+    S("path", {
+      d: `M${cx - 5},${cy} L${cx + 5},${cy} M${cx},${cy - 5} L${cx},${cy + 5}`,
+      stroke: C.ink, "stroke-width": 1.6,
+    }, svg);
+    labD(svg, cx, cy + 18, "S");
+
+    if (step >= 1) {
+      segD(svg, cx, cy, cx + small * PX, cy, C.green, 2.5);
+      labD(svg, cx + small * PX / 2, cy - 12, `r = ${fmt(small)}`, C.green);
+    }
+    if (step >= 2) {
+      segD(svg, cx, cy, cx, cy - middle * PX, C.blue, 2.5);
+      labD(svg, cx + 14, cy - middle * PX / 2, `2r = ${fmt(middle)}`, C.blue, "start");
+    }
+    if (step >= 3) {
+      segD(svg, cx, cy, cx - large * PX * 0.7, cy - large * PX * 0.7, C.amber, 2.5);
+      const lx = cx - large * PX * 0.35, ly = cy - large * PX * 0.35;
+      labD(svg, lx - 8, ly - 8, `3r = ${fmt(large)}`, C.amber, "end");
+    }
+
+    if (step === 0) {
+      out.set(`\\text{S 是圓心}`, true,
+        "三個圓同一個圓心 S；半徑比小：中：大 = 1 : 2 : 3。", { yes: "認圖" });
+    } else if (step === 1) {
+      out.set(`r = ${fmt(small)}\\text{ cm}`, true,
+        partB
+          ? `大圓直徑 48 → 大圓半徑 24 = 3r → r = 8。`
+          : `中圓直徑 20 → 中圓半徑 10 = 2r → r = 5。`,
+        { yes: "小圓 r" });
+    } else if (step === 2) {
+      out.set(`\\text{中圓半徑} = 2r = ${fmt(middle)}\\text{ cm}`, true,
+        "中圓半徑是小圓的兩倍。", { yes: "中圓" });
+    } else if (step === 3) {
+      out.set(`\\text{大圓半徑} = 3r = ${fmt(large)}\\text{ cm}`, true,
+        "大圓半徑是小圓的三倍。", { yes: "大圓" });
+    } else if (!partB) {
+      out.set(`\\text{大圓直徑} = 2 \\times ${fmt(large)} = ${fmt(2 * large)}\\text{ cm}`, true,
+        "(a) 大圓直徑 = 30 cm。", { yes: "(a) 30" });
+    } else {
+      out.set(`\\text{中圓半徑} = ${fmt(middle)}\\text{ cm}`, true,
+        "(b) 中圓半徑 = 16 cm。", { yes: "(b) 16" });
+    }
+  }
+
+  mode.on(again);
+  root.append(svg, bar.el, mode.el, out.el);
+  again();
+}
+
 const REGISTRY = {
   q11: (root) => nestedRadii(root),
   q12: (root) => threeOnDiameter(root),
@@ -883,10 +1247,14 @@ const REGISTRY = {
   q17: (root) => hexagonInCircle(root),
   q18: (root) => tangentModel(root, "q18"),
   q19: (root) => tangentModel(root, "q19"),
+  q20: (root) => q20RectOverlap(root),
+  q21: (root) => q21FourInSquare(root),
   q22: (root) => tangentModel(root, "q22"),
   q23: (root) => tangentModel(root, "q23"),
   q24: (root) => tangentModel(root, "q24"),
   q25: (root) => tangentModel(root, "q25"),
+  q26: (root) => q26TrapeziumCentres(root),
+  q27: (root) => q27ConcentricRatios(root),
   q28: (root) => tangentModel(root, "q28"),
   q29: (root) => tangentModel(root, "q29"),
 };
