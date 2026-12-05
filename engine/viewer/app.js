@@ -9,7 +9,7 @@ import { addMedia, toggleMedia } from "./media.js";
 import { openGuide } from "./guide.js";
 import { addInfographics } from "../infographic/infographic.js";
 import { addEmbeds, hasEmbed, openEmbedForQ } from "./embed.js";
-import { openGraphicPanel } from "./panel.js";
+import { openGraphicPanel, setGraphicAfterMount } from "./panel.js";
 import {
   rememberPaneFromEvent,
   openGraphicInPane,
@@ -17,6 +17,7 @@ import {
   openEmbedInPane,
   setLastPane,
   getLastPane,
+  setPaneFullpageAfterMount,
 } from "./widget-fullpage.js";
 import { END_PAGES, mountEndPage } from "./endpages.js";
 import { createQuePane } from "./que-pane.js";
@@ -34,7 +35,7 @@ const worldQue = document.getElementById("world-que");
 const viewportQue = document.getElementById("viewport-que");
 const workspace = document.getElementById("workspace");
 const toolbar = document.getElementById("toolbar");
-const ink = createInk({ dbName: `${STORAGE}-ebook` });
+const ink = createInk({ dbName: `${STORAGE}-ebook`, includeWidgets: true });
 const queInk = createInk({ dbName: `${STORAGE}-ebook-que` });
 let activeInk = ink;
 const MODE_KEY = "primarymaths.split.mode";
@@ -60,6 +61,13 @@ const quePane = createQuePane({
 });
 ink.setActivate(() => { activeInk = ink; });
 queInk.setActivate(() => { activeInk = queInk; });
+
+function attachWidgetInk(body, id) {
+  if (!body || !id) return;
+  ink.attachWidget(body, id);
+}
+setGraphicAfterMount(attachWidgetInk);
+setPaneFullpageAfterMount(attachWidgetInk);
 
 let lastPointer = "mouse";
 let suppressClickUntil = 0;
@@ -780,14 +788,21 @@ function bindToolbar() {
       fitWidth();
     }
   });
-  /* the straight edge: one toggle for the page in view, mirrored on every chip */
+  /* the straight edge: when a graphic is open, toggle its sheet-widget ruler
+     (same createRuler stack); otherwise the print page in view. */
   document.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-ruler]");
     if (!chip) return;
-    const sheet = activeInk === queInk
-      ? quePane.sheets().find((s) => s.dataset.key === quePane.currentKey)
-      : currentSheet();
-    const on = activeInk.toggleRuler(sheet);
+    const widget = ink.widgetSheet?.();
+    let on = false;
+    if (widget) {
+      on = ink.toggleRuler(widget);
+    } else {
+      const sheet = activeInk === queInk
+        ? quePane.sheets().find((s) => s.dataset.key === quePane.currentKey)
+        : currentSheet();
+      on = activeInk.toggleRuler(sheet);
+    }
     document.querySelectorAll("[data-ruler]").forEach((b) => b.classList.toggle("on", on));
   });
   document.getElementById("undo").onclick = () => activeInk.undo();

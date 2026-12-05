@@ -2,24 +2,31 @@
  * Interactive graphics for P5 Maths 07 Circles (B).
  * House rules: docs/03-authoring-style.md §5.
  *
- * One model, six presets. Every preset is a set of circles whose centres are placed from the
- * tangency itself - touching circles have their centres one radius-sum apart, a contained circle
- * one radius-difference apart - so nothing on the canvas can drift away from the geometry. The
- * six presets are the questions whose printed figures are made of tangent circles:
+ * Fill-in figures q11–q17 each get their own widget (nested radii, diameter row, the WXYZ
+ * trapezium of four tangent circles, the AB rhombus, the inscribed hexagon). Long questions
+ * q18–q29 share one tangent model: centres are placed from the tangency itself - touching
+ * circles one radius-sum apart, a contained circle one radius-difference apart - so nothing
+ * on the canvas can drift away from the geometry.
  *
+ *   q11  nested P/Q/R, middle radius 8 → small 4, large diameter 32
+ *   q12  MN through 3 equal small circles r = 3 → large diameter 18
+ *   q13–15  2 small r = 13 + 2 large r = 17; WXYZ trapezium (d = 34, WZ = 30, peri = 120)
+ *   q16  two equal circles, each centre on the other, r = 8 → shaded peri = 32
+ *   q17  hexagon of 6 equilateral triangles side 24 → peri 144, diameter 48
  *   q18  concentric: R = 30, small diameter 36, find RS          (RS = R - d/2)
  *   q19  three mutually tangent: r = 8, 16, 24, triangle FGH      (perimeter = 96)
+ *   q22  diameter AC ⊥ radius BO; area of triangle ABC
  *   q23  two large R and two small r = 9 round a rhombus, 84 cm   (side 21 -> R = 12)
  *   q24  large / medium / small, XY = 20, triangle XYZ = 60       (medium radius 10 -> square 100)
  *   q25  big circle with four equal circles centred on its rim    (PO = 3.2, PR = 6.4)
  *   q28  three equal circles overlapping by 4, small circle inside (AC = 20, small d = 10)
+ *   q29  two squares + inscribed circles; YW diameter of circle X
  *
- * The two modes the page teaches are both here: mode 1 is a row of touching circles (q28), mode 2
- * is a circle contained in another (q18 q28's small circle). The slider moves one radius; every
- * length on the canvas and in the reading is recomputed from it.
+ * The slider moves one radius (or side); every length on the canvas and in the reading is
+ * recomputed from it. Draw each quantity once; keep unrounded internals.
  */
 
-import { C, S, T, H, fmt, scene, clear, slider, readout, question } from "../../engine/widgets/kit.js";
+import { C, S, T, H, fmt, scene, clear, slider, readout, question, buttonRow, regular } from "../../engine/widgets/kit.js";
 
 const B7W = 560, B7H = 350;
 
@@ -483,7 +490,397 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
   again();
 }
 
+
+/* -------------------------------------------------------------------------- */
+/* q11–q17: fill-in figures                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * q11 — three nested circles touching at the TOP; centres P (small), Q (middle), R (large)
+ * collinear on a vertical.
+ *
+ * Measured from pages/p03.jpg at 3 px/pt:
+ *   middle-radius ink (Q → left rim, labelled "8 cm"): page y ≈ 512.0 pt, span ≈ 38.3 pt
+ *   centres on a vertical near page x ≈ 137 pt; common contact at the TOP of the stack
+ *   Q lies on the small circle; R lies on the middle circle
+ *   large-circle bottom ≈ page y 627 pt; figure in the left column (~x 65–200 pt)
+ *
+ * Geometry (ANS): middle radius m = 8 → small = m/2 = 4, large = 2m = 16, large diameter = 32.
+ */
+function nestedRadii(root) {
+  root.append(question(
+    "P、Q、R 是三個圓的圓心，三圓在頂點相切；中圓半徑 = m（用滑桿改）。",
+    [
+      "Let the middle radius (Q to the rim) be $m$ cm (printed $m = 8$).",
+      "Small radius $= m \\div 2$; large diameter $= 4m$.",
+    ],
+  ));
+  const svg = scene(B7W, B7H);
+  const ctl = slider({ label: "中圓半徑 m（cm）", min: 4, max: 12, step: 1, value: 8 });
+  const out = readout();
+  const quick = buttonRow([
+    ["印題 8 cm", () => ctl.set(8)],
+    ["較小 6", () => ctl.set(6)],
+    ["較大 10", () => ctl.set(10)],
+  ]);
+  let m = 8;
+  ctl.on((v) => { m = v; draw(); });
+  function draw() {
+    clear(svg);
+    const small = m / 2;
+    const large = 2 * m;
+    const diam = 2 * large;                 // = 4m; keep unrounded chain from m
+    const k = 140 / Math.max(large, 1);     // px per cm
+    const cx = 280;
+    const top = 36;
+    const P = [cx, top + small * k];
+    const Q = [cx, top + m * k];
+    const R = [cx, top + large * k];
+    circleD(svg, R[0], R[1], large * k, "#f7c27a");
+    circleD(svg, Q[0], Q[1], m * k, "#ffd95e");
+    circleD(svg, P[0], P[1], small * k, "#ffe9a8");
+    /* middle radius only — the printed "8 cm" — drawn once */
+    segD(svg, Q[0], Q[1], Q[0] - m * k, Q[1], C.ink, 2);
+    labD(svg, Q[0] - m * k / 2, Q[1] - 12, `${fmt(m)} cm`, C.red);
+    for (const [pt, name] of [[P, "P"], [Q, "Q"], [R, "R"]]) {
+      dotD(svg, pt[0], pt[1]);
+      labD(svg, pt[0] + 12, pt[1] + 5, name, C.ink, "start");
+    }
+    const ok = Math.abs(m - 8) < 1e-9;
+    out.set(
+      `\\text{small } r = ${fmt(m)} \\div 2 = ${fmt(small)}\\text{ cm},\\quad
+        \\text{large diameter} = 2 \\times ${fmt(large)} = ${fmt(diam)}\\text{ cm}`,
+      ok,
+      `三圓在頂點相切，所以 PQ = 中圓半徑 − 小圓半徑 = 小圓半徑，即小圓半徑 = m ÷ 2；QR = 大圓半徑 − 中圓半徑 = 中圓半徑，即大圓半徑 = 2m，直徑 = 4m。印題 m = 8 → 小圓 4 cm、大圓直徑 32 cm。`,
+      { yes: "印題值", no: "試印題 8" },
+    );
+  }
+  root.append(svg, ctl.el, quick, out.el);
+  draw();
+}
+
+/**
+ * q12 — large diameter MN through 3 equal mutually tangent small circles.
+ *
+ * Measured from pages/p03.jpg at 3 px/pt:
+ *   MN tilts ≈ 50–60° from +x (M at top-right, N at bottom-left)
+ *   three equal circles packed along MN; outer small circles touch the large circle at M and N
+ *   figure left column ~ page y 640–780 pt
+ *
+ * Geometry (ANS): small r = 3 → MN = 6r = 18.
+ */
+function threeOnDiameter(root) {
+  root.append(question(
+    "MN 是大圓直徑，穿過 3 個一樣大的小圓圓心；小圓半徑 = r（用滑桿改）。",
+    [
+      "Let each small radius be $r$ cm (printed $r = 3$).",
+      "MN is 3 small diameters, so $MN = 6r$.",
+    ],
+  ));
+  const svg = scene(B7W, B7H);
+  const ctl = slider({ label: "小圓半徑 r（cm）", min: 1, max: 6, step: 0.5, value: 3 });
+  const out = readout();
+  const quick = buttonRow([
+    ["印題 3 cm", () => ctl.set(3)],
+    ["2 cm", () => ctl.set(2)],
+    ["4 cm", () => ctl.set(4)],
+  ]);
+  let r = 3;
+  ctl.on((v) => { r = v; draw(); });
+  function draw() {
+    clear(svg);
+    const MN = 6 * r;                       // unrounded from r
+    const k = 220 / Math.max(MN, 1);
+    const ang = -55 * Math.PI / 180;        // print: M top-right → N bottom-left
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const cx = 280, cy = 175;
+    const half = (MN / 2) * k;
+    const M = [cx + ux * half, cy + uy * half];
+    const N = [cx - ux * half, cy - uy * half];
+    circleD(svg, cx, cy, half, "#f3e6c8");
+    for (const t of [-2 * r, 0, 2 * r]) {
+      const px = cx + ux * t * k, py = cy + uy * t * k;
+      circleD(svg, px, py, r * k, "#cfe8ff");
+      dotD(svg, px, py);
+    }
+    segD(svg, M[0], M[1], N[0], N[1], C.ink, 2);
+    dotD(svg, M[0], M[1]); dotD(svg, N[0], N[1]);
+    labD(svg, M[0] + 10, M[1] - 6, "M", C.ink, "start");
+    labD(svg, N[0] - 10, N[1] + 16, "N", C.ink, "end");
+    dimD(svg,
+      cx - uy * (r * k + 18), cy + ux * (r * k + 18),
+      cx - uy * (r * k + 18) + ux * 2 * r * k, cy + ux * (r * k + 18) + uy * 2 * r * k,
+      `${fmt(2 * r)} cm`, C.blue, 0, -10);
+    const ok = Math.abs(r - 3) < 1e-9;
+    out.set(
+      `\\text{MN} = 3 \\times 2r = 6 \\times ${fmt(r)} = ${fmt(MN)}\\text{ cm}`,
+      ok,
+      `MN 穿過三個一樣大的小圓圓心，又是大圓直徑，所以 MN = 3 個小圓直徑 = 6r。印題 r = 3 → MN = 18 cm。`,
+      { yes: "印題值", no: "試印題 3" },
+    );
+  }
+  root.append(svg, ctl.el, quick, out.el);
+  draw();
+}
+
+/**
+ * q13–q15 share one printed figure: 2 small + 2 large externally tangent circles;
+ * centres W,X (top small) and Z,Y (bottom large) form isosceles trapezium WXYZ.
+ *
+ * Measured from pages/p04.jpg at 3 px/pt:
+ *   W,X on the upper row; Z,Y on the lower row; WX // ZY (horizontal)
+ *   W above Z, X above Y; WZ and XY are the non-parallel sides (each = rs + rl)
+ *   figure band ≈ page y 160–340 pt, centred near x 300 pt
+ *
+ * Geometry (ANS): rs = 13, rl = 17 → large diameter 34; WZ = 30; peri = 26+30+34+30 = 120.
+ * focus: "q13" | "q14" | "q15"
+ */
+function fourCircleTrapezium(root, focus) {
+  const BLURB = {
+    q13: "下面由 2 個小圓（半徑 13）同 2 個大圓組成；大圓半徑 = R（用滑桿改）。求大圓直徑。",
+    q14: "W、X、Y、Z 是圓心；小圓半徑 = r（用滑桿改），大圓半徑 17 cm。WZ 連接小圓心與大圓心。",
+    q15: "梯形 WXYZ 的四邊都是圓心距；小圓半徑 = r（用滑桿改），大圓半徑 17 cm。求周界。",
+  };
+  const LETS = {
+    q13: [
+      "Let the large radius be $R$ cm (printed $R = 17$).",
+      "Large diameter $= 2R$.",
+    ],
+    q14: [
+      "Let the small radius be $r$ cm (printed $r = 13$).",
+      "WZ joins a small centre to a large centre, so $WZ = r + 17$.",
+    ],
+    q15: [
+      "Let the small radius be $r$ cm (printed $r = 13$).",
+      "$WX = 2r$, $YZ = 34$, $WZ = XY = r + 17$; perimeter $= WX + XY + YZ + ZW$.",
+    ],
+  };
+  root.append(question(BLURB[focus], LETS[focus]));
+  const svg = scene(B7W, B7H);
+  const out = readout();
+  let v, ctl, quick;
+  if (focus === "q13") {
+    ctl = slider({ label: "大圓半徑 R（cm）", min: 10, max: 24, step: 1, value: 17 });
+    v = 17;
+    quick = buttonRow([
+      ["印題 17 cm", () => ctl.set(17)],
+      ["13 cm", () => ctl.set(13)],
+      ["20 cm", () => ctl.set(20)],
+    ]);
+  } else {
+    ctl = slider({ label: "小圓半徑 r（cm）", min: 6, max: 18, step: 1, value: 13 });
+    v = 13;
+    quick = buttonRow([
+      ["印題 13 cm", () => ctl.set(13)],
+      ["10 cm", () => ctl.set(10)],
+      ["15 cm", () => ctl.set(15)],
+    ]);
+  }
+  ctl.on((val) => { v = val; draw(); });
+
+  function draw() {
+    clear(svg);
+    const rs = focus === "q13" ? 13 : v;
+    const rl = focus === "q13" ? v : 17;
+    const WX = 2 * rs, YZ = 2 * rl, WZ = rs + rl, XY = rs + rl;
+    const peri = WX + XY + YZ + WZ;
+    /* place centres from tangency: WX horizontal, ZY horizontal, WZ = rs+rl */
+    const k = 200 / Math.max(YZ + 2 * rl, 1);
+    const cx = 280, cy = 160;
+    const W = [cx - WX * k / 2, cy];
+    const X = [cx + WX * k / 2, cy];
+    /* vertical drop from W to Z: height of trapezium */
+    const h = Math.sqrt(Math.max(0, WZ * WZ - ((YZ - WX) / 2) ** 2));
+    const Z = [cx - YZ * k / 2, cy + h * k];
+    const Y = [cx + YZ * k / 2, cy + h * k];
+    circleD(svg, W[0], W[1], rs * k, "#cfe8ff");
+    circleD(svg, X[0], X[1], rs * k, "#cfe8ff");
+    circleD(svg, Z[0], Z[1], rl * k, "#f7c27a");
+    circleD(svg, Y[0], Y[1], rl * k, "#f7c27a");
+    /* trapezium sides — draw each length once as a label on its side */
+    segD(svg, W[0], W[1], X[0], X[1], C.ink, 2);
+    segD(svg, X[0], X[1], Y[0], Y[1], C.ink, 2);
+    segD(svg, Y[0], Y[1], Z[0], Z[1], C.ink, 2);
+    segD(svg, Z[0], Z[1], W[0], W[1], C.ink, 2);
+    for (const [pt, name] of [[W, "W"], [X, "X"], [Y, "Y"], [Z, "Z"]]) {
+      dotD(svg, pt[0], pt[1]);
+      labD(svg, pt[0], pt[1] - 14, name);
+    }
+    if (focus === "q13") {
+      /* diameter of one large circle — draw once across circle Y */
+      segD(svg, Y[0] - rl * k, Y[1], Y[0] + rl * k, Y[1], C.red, 2);
+      labD(svg, Y[0], Y[1] + rl * k + 18, `diameter ${fmt(2 * rl)} cm`, C.red);
+      const ok = Math.abs(rl - 17) < 1e-9;
+      out.set(
+        `\\text{large diameter} = 2 \\times ${fmt(rl)} = ${fmt(2 * rl)}\\text{ cm}`,
+        ok,
+        `大圓半徑 R，直徑就係 2R。印題 R = 17 → 直徑 34 cm。（ANS 鍵誤寫 340；17 × 2 = 34。）`,
+        { yes: "印題值", no: "試印題 17" },
+      );
+    } else if (focus === "q14") {
+      labD(svg, (W[0] + Z[0]) / 2 - 18, (W[1] + Z[1]) / 2, `${fmt(WZ)}`, C.red);
+      const ok = Math.abs(rs - 13) < 1e-9;
+      out.set(
+        `\\text{WZ} = ${fmt(rs)} + 17 = ${fmt(WZ)}\\text{ cm}`,
+        ok,
+        `WZ 連接小圓心 W 同大圓心 Z，兩圓外切，所以 WZ = 小圓半徑 + 大圓半徑。印題 13 + 17 = 30 cm。`,
+        { yes: "印題值", no: "試印題 13" },
+      );
+    } else {
+      labD(svg, (W[0] + X[0]) / 2, (W[1] + X[1]) / 2 - 12, `${fmt(WX)}`, C.blue);
+      labD(svg, (X[0] + Y[0]) / 2 + 12, (X[1] + Y[1]) / 2, `${fmt(XY)}`, C.pink);
+      labD(svg, (Y[0] + Z[0]) / 2, (Y[1] + Z[1]) / 2 + 18, `${fmt(YZ)}`, C.green);
+      labD(svg, (Z[0] + W[0]) / 2 - 12, (Z[1] + W[1]) / 2, `${fmt(WZ)}`, C.red);
+      const ok = Math.abs(rs - 13) < 1e-9;
+      out.set(
+        `\\text{perimeter} = ${fmt(WX)} + ${fmt(XY)} + ${fmt(YZ)} + ${fmt(WZ)} = ${fmt(peri)}\\text{ cm}`,
+        ok,
+        `WX = 2r、YZ = 2 × 17、WZ = XY = r + 17。印題 r = 13 → 周界 26 + 30 + 34 + 30 = 120 cm。`,
+        { yes: "印題值", no: "試印題 13" },
+      );
+    }
+  }
+  root.append(svg, ctl.el, quick, out.el);
+  draw();
+}
+
+/**
+ * q16 — two equal circles; each centre lies on the other circle; shaded rhombus
+ * (two equilateral triangles on AB) has perimeter 4r.
+ *
+ * Measured from pages/p04.jpg at 3 px/pt:
+ *   A left, B right; AB slopes slightly down L→R
+ *   shaded kite/rhombus = A, upper intersection, B, lower intersection
+ *   figure right column ≈ page y 470–590 pt, x 400–530 pt
+ *
+ * Geometry (ANS): r = 8 → perimeter = 4 × 8 = 32.
+ */
+function shadedRhombus(root) {
+  root.append(question(
+    "A、B 是兩個一樣大的圓的圓心，每個圓心都在另一個圓周上；半徑 = r（用滑桿改）。陰影四邊都是半徑。",
+    [
+      "Let each radius be $r$ cm (printed $r = 8$).",
+      "Shaded perimeter $= 4r$ (four radii).",
+    ],
+  ));
+  const svg = scene(B7W, B7H);
+  const ctl = slider({ label: "半徑 r（cm）", min: 4, max: 14, step: 1, value: 8 });
+  const out = readout();
+  const quick = buttonRow([
+    ["印題 8 cm", () => ctl.set(8)],
+    ["6 cm", () => ctl.set(6)],
+    ["10 cm", () => ctl.set(10)],
+  ]);
+  let r = 8;
+  ctl.on((v) => { r = v; draw(); });
+  function draw() {
+    clear(svg);
+    const peri = 4 * r;
+    const k = 180 / Math.max(2.2 * r, 1);
+    const cx = 280, cy = 175;
+    /* slight downslope L→R as printed */
+    const ang = 8 * Math.PI / 180;
+    const A = [cx - (r * k) / 2 * Math.cos(ang), cy - (r * k) / 2 * Math.sin(ang)];
+    const B = [cx + (r * k) / 2 * Math.cos(ang), cy + (r * k) / 2 * Math.sin(ang)];
+    circleD(svg, A[0], A[1], r * k, "#f3e6c8");
+    circleD(svg, B[0], B[1], r * k, "#f3e6c8");
+    /* equilateral intersections: rotate AB by ±60° */
+    const dx = B[0] - A[0], dy = B[1] - A[1];
+    const rot = (px, py, a) => [
+      A[0] + px * Math.cos(a) - py * Math.sin(a),
+      A[1] + px * Math.sin(a) + py * Math.cos(a),
+    ];
+    const U = rot(dx, dy, -Math.PI / 3);
+    const D = rot(dx, dy, Math.PI / 3);
+    S("path", {
+      d: `M${A[0]},${A[1]} L${U[0]},${U[1]} L${B[0]},${B[1]} L${D[0]},${D[1]} Z`,
+      fill: "#7dcea0", stroke: C.ink, "stroke-width": 2, opacity: 0.9,
+    }, svg);
+    for (const [pt, name] of [[A, "A"], [B, "B"]]) {
+      dotD(svg, pt[0], pt[1]);
+      labD(svg, pt[0], pt[1] + 22, name);
+    }
+    /* one side labelled once */
+    labD(svg, (A[0] + U[0]) / 2 - 14, (A[1] + U[1]) / 2, `${fmt(r)}`, C.red);
+    const ok = Math.abs(r - 8) < 1e-9;
+    out.set(
+      `\\text{perimeter} = 4 \\times ${fmt(r)} = ${fmt(peri)}\\text{ cm}`,
+      ok,
+      `陰影四邊形四邊都是半徑（兩個等邊三角形拼成菱形），所以周界 = 4r。印題 r = 8 → 32 cm。`,
+      { yes: "印題值", no: "試印題 8" },
+    );
+  }
+  root.append(svg, ctl.el, quick, out.el);
+  draw();
+}
+
+/**
+ * q17 — circle + 6 identical equilateral triangles → regular hexagon inscribed in the circle.
+ *
+ * Measured from pages/p04.jpg at 3 px/pt:
+ *   vertex-up regular hexagon (flat? no — point at top); six triangles meet at the centre
+ *   circle through all six vertices; figure right column ≈ page y 640–790 pt
+ *
+ * Geometry (ANS): side s = 24 → hexagon perimeter = 6s = 144; diameter = 2s = 48.
+ */
+function hexagonInCircle(root) {
+  root.append(question(
+    "圓內有 6 個一樣大的等邊三角形，組成正六邊形；邊長 = s（用滑桿改）。",
+    [
+      "Let each equilateral side be $s$ cm (printed $s = 24$).",
+      "Hexagon perimeter $= 6s$; circle diameter $= 2s$.",
+    ],
+  ));
+  const svg = scene(B7W, B7H);
+  const ctl = slider({ label: "邊長 s（cm）", min: 8, max: 30, step: 1, value: 24 });
+  const out = readout();
+  const quick = buttonRow([
+    ["印題 24 cm", () => ctl.set(24)],
+    ["12 cm", () => ctl.set(12)],
+    ["18 cm", () => ctl.set(18)],
+  ]);
+  let s = 24;
+  ctl.on((v) => { s = v; draw(); });
+  function draw() {
+    clear(svg);
+    const peri = 6 * s;
+    const diam = 2 * s;
+    const k = 130 / Math.max(s, 1);
+    const cx = 280, cy = 175;
+    const R = s * k;
+    const verts = regular(6, cx, cy, R, -Math.PI / 2);  // vertex up, as printed
+    S("circle", { cx, cy, r: R, fill: "#b8e0d2", stroke: C.ink, "stroke-width": 2 }, svg);
+    S("path", {
+      d: "M" + verts.map(([x, y]) => `${x},${y}`).join("L") + "Z",
+      fill: "#9fd4c4", stroke: C.ink, "stroke-width": 2,
+    }, svg);
+    for (const [x, y] of verts) segD(svg, cx, cy, x, y, C.ink, 1.4);
+    dotD(svg, cx, cy);
+    /* one side labelled once */
+    const a = verts[0], b = verts[1];
+    labD(svg, (a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2 - 4, `${fmt(s)} cm`, C.red);
+    const ok = Math.abs(s - 24) < 1e-9;
+    out.set(
+      `\\text{perimeter} = 6 \\times ${fmt(s)} = ${fmt(peri)}\\text{ cm},\\quad
+        \\text{diameter} = 2 \\times ${fmt(s)} = ${fmt(diam)}\\text{ cm}`,
+      ok,
+      `正六邊形由 6 個等邊三角形組成，邊長 = 半徑 = s，所以周界 = 6s，直徑 = 2s。印題 s = 24 → 周界 144 cm、直徑 48 cm。`,
+      { yes: "印題值", no: "試印題 24" },
+    );
+  }
+  root.append(svg, ctl.el, quick, out.el);
+  draw();
+}
+
+
 const REGISTRY = {
+  q11: (root) => nestedRadii(root),
+  q12: (root) => threeOnDiameter(root),
+  q13: (root) => fourCircleTrapezium(root, "q13"),
+  q14: (root) => fourCircleTrapezium(root, "q14"),
+  q15: (root) => fourCircleTrapezium(root, "q15"),
+  q16: (root) => shadedRhombus(root),
+  q17: (root) => hexagonInCircle(root),
   q18: (root) => tangentModel(root, "q18"),
   q19: (root) => tangentModel(root, "q19"),
   q22: (root) => tangentModel(root, "q22"),

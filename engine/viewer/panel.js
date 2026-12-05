@@ -7,6 +7,12 @@ import { getLastPane, promoteDrawerToFullpage, makeFullpageIconButton } from "./
  * entry (`book.json` media `"widget"`, media.js).
  */
 let drawerReady = false;
+let afterMount = null;
+
+/** Hook for the reader to attach widget ink (`w:<id>`) after each mount. */
+export function setGraphicAfterMount(fn) {
+  afterMount = fn;
+}
 
 function ensureDrawerChrome() {
   if (drawerReady) return;
@@ -38,8 +44,10 @@ function ensureDrawerChrome() {
 export function openGraphicPanel(id, title) {
   ensureDrawerChrome();
   const drawer = document.getElementById("graphic");
+  const body = document.getElementById("graphic-body");
   document.getElementById("graphic-title").textContent = title;
-  mountGraphic(id, document.getElementById("graphic-body"));
+  mountGraphic(id, body);
+  afterMount?.(body, id, "drawer");
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
   document.body.classList.add("drawer-open");
