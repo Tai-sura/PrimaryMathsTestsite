@@ -12,7 +12,7 @@
  *   lineOrDiameter   (concept demo)  a line through the center is a diameter;
  *                                    any other line across the circle is just a line segment
  *   beAcTrueFalse    q12             stepped ✓/✗; geometry locked to print p04
- *   ayNotDiameter    q34             print p06 v247: CB depth 0.108R (B≈6.20°); Y on chord
+ *   ayNotDiameter    q34             print p06 v248: CB depth 0.50R (B=30°); Y on chord
  *   circlesInRow     q36 hw12        n equal circles in a row: AB spans (n − 1) diameters
  *   overlapCircles   q40             two circles through each other's centers: PQ = 3r
  *
@@ -878,17 +878,18 @@ function ayNotDiameter(root) {
   const out = readout();
   const bar = stepBar(3, () => again());
   const cx = 280, cy = 160, R = 125;
-  // Print p06 remeasured 2026-12-06 (v247): page circle cx=1250 cy=742 R=149px (≈49.7pt).
-  // Overlay on pages/p06.jpg: chord CB sits between 0.098R and 0.12R below X
-  // (old v246 lock 0.193R / B≈11.11° was the Y-letter band, not the chord — XY too long).
-  // Locked depth = 0.108R → B = asin(0.108) ≈ 6.199°; C = 180−B. Gate ≤0.3 pt/px.
-  // Y = AY ∩ CB; labels: Y on/just below chord (middle), X right of centre above chord.
-  // Draw CB last among base strokes so C–Y–B stays a flat chord (not a CX/BX mountain).
+  // Print p06 remeasured 2026-12-06 (v248): page_fig circle cx≈189.3 cy≈189.0 R≈148.7 (rms≈0.7).
+  // Sole long continuous horizontal ink (chord CB) at y=264–265 → depth≈0.504R, B≈30.3°.
+  // Y letter sits BELOW the chord (~0.55–0.65R). Prior locks were wrong direction:
+  //   v245 B≈55.5°/0.82R too deep; v246 11.11°/0.193R and v247 6.2°/0.108R too shallow
+  //   (near-diameter). Tai red-pen CB is mid lower half — lock depth = 0.50R, B = 30°.
+  // Y = AY ∩ CB; Y label on/just below chord; X right of centre above chord.
+  // Draw CB after radii so C–Y–B reads as a flat chord; △CXB clearly open.
   const A_A = -90 * DEG;
-  const B_DEG = 6.199;
+  const B_DEG = 30.0;
   const A_B = B_DEG * DEG;
   const A_C = (180 - B_DEG) * DEG;
-  const Y_DEPTH = Math.sin(A_B); // = 0.108R by construction
+  const Y_DEPTH = Math.sin(A_B); // = 0.50R by construction
 
   function pt(a) {
     return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
