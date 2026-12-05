@@ -1339,7 +1339,7 @@ async function main() {
   bindToolbar();
   bindViewport();
   bindChrome();
-  ink.bind(world);
+  ink.bind(viewport);
   setTool(ink.getTool().type || "read", true);
   layout();
   fitWidth();

@@ -226,7 +226,7 @@ export const SOLUTIONS = [
     id: "q20",
     boxes: [{
       steps: [
-        m(`(14 + 14 \\div 2) \\times 14`, "each centre lies on the other circle, so the centres are one radius apart: 14 ÷ 2 = 7"),
+        m(`(14 + 14 \\div 2) \\times 14`),
         m(`= (14 + 7) \\times 14`),
         m(`= 21 \\times 14`),
         m(`= ${U("294\\ \\text{cm}^2")}`),

@@ -158,16 +158,25 @@ body[data-mode="laser"] #viewport { cursor: crosshair; }
   left: 0;
   background: #fff;
   box-shadow: 0 10px 30px rgba(40, 32, 16, 0.18);
-  overflow: hidden;
+  /* Visible so OneNote-like ink can continue past the white page into the beige stage. */
+  overflow: visible;
 }
-.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .sheet .bg[hidden] { display: none; }
 .bg-slice { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
 .bg-slice img { position: absolute; left: 0; width: 595.32px; height: 841.92px; }
 /* Ink is saved in the 100% page's points; it waits on a page opened up for a larger answer size. */
 .sheet.grown canvas { visibility: hidden; }
-.overlay { position: absolute; inset: 0; }
-.sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.overlay { position: absolute; inset: 0; overflow: hidden; }
+.sheet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Above the page content, including when the canvas is shifted into the margins. */
+  z-index: 6;
+}
 .sheet canvas.hl { mix-blend-mode: multiply; }
 
 /* ---------- animated summary panels ---------- */
