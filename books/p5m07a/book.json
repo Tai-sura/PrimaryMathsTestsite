@@ -1,0 +1,1000 @@
+{
+  "id": "p5m07a",
+  "form": "P5",
+  "code": "P5 Maths 07",
+  "title": "Circles (A)",
+  "topic": "Circles",
+  "year": 2026,
+  "status": "live",
+  "storage": "p5m07a",
+  "source": {
+    "que": "source/P5 Maths L07 Circles (A)[QUE].pdf",
+    "ans": "source/P5 Maths L07 Circles (A)[ANS].pdf",
+    "ansPageOffset": 0
+  },
+  "sections": [
+    {
+      "id": "level1",
+      "label": "Level 1"
+    },
+    {
+      "id": "level2",
+      "label": "Level 2"
+    },
+    {
+      "id": "homework",
+      "label": "Homework"
+    }
+  ],
+  "continuation": {
+    "top": 96,
+    "x": 48,
+    "width": 499,
+    "bottom": 812
+  },
+  "extract": {
+    "zoom": 3,
+    "regionX": [
+      66,
+      546
+    ],
+    "footer": 822,
+    "questions": [
+      {
+        "id": "q1",
+        "page": 3,
+        "label": "1",
+        "section": "level1"
+      },
+      {
+        "id": "q2",
+        "page": 3,
+        "label": "2",
+        "section": "level1"
+      },
+      {
+        "id": "q3",
+        "page": 3,
+        "label": "3",
+        "section": "level1"
+      },
+      {
+        "id": "q4",
+        "page": 3,
+        "label": "4",
+        "section": "level1"
+      },
+      {
+        "id": "q5",
+        "page": 3,
+        "label": "5",
+        "section": "level1"
+      },
+      {
+        "id": "q6",
+        "page": 3,
+        "label": "6",
+        "section": "level1"
+      },
+      {
+        "id": "q7",
+        "page": 3,
+        "label": "7",
+        "section": "level1"
+      },
+      {
+        "id": "q8",
+        "page": 3,
+        "label": "8",
+        "section": "level1"
+      },
+      {
+        "id": "q9",
+        "page": 3,
+        "label": "9",
+        "section": "level1"
+      },
+      {
+        "id": "q10",
+        "page": 3,
+        "label": "10",
+        "section": "level1"
+      },
+      {
+        "id": "q11",
+        "page": 3,
+        "label": "11",
+        "section": "level1"
+      },
+      {
+        "id": "q12",
+        "page": 4,
+        "label": "12",
+        "section": "level1"
+      },
+      {
+        "id": "q13",
+        "page": 4,
+        "label": "13",
+        "section": "level1"
+      },
+      {
+        "id": "q14",
+        "page": 4,
+        "label": "14",
+        "section": "level1"
+      },
+      {
+        "id": "q15",
+        "page": 4,
+        "label": "15",
+        "section": "level1"
+      },
+      {
+        "id": "q16",
+        "page": 4,
+        "label": "16",
+        "section": "level1"
+      },
+      {
+        "id": "q17",
+        "page": 4,
+        "label": "17",
+        "section": "level1"
+      },
+      {
+        "id": "q18",
+        "page": 4,
+        "label": "18",
+        "section": "level1"
+      },
+      {
+        "id": "q19",
+        "page": 4,
+        "label": "19",
+        "section": "level1"
+      },
+      {
+        "id": "q20",
+        "page": 4,
+        "label": "20",
+        "section": "level1"
+      },
+      {
+        "id": "q21",
+        "page": 4,
+        "label": "21",
+        "section": "level1"
+      },
+      {
+        "id": "q22",
+        "page": 4,
+        "label": "22",
+        "section": "level1"
+      },
+      {
+        "id": "q23",
+        "page": 4,
+        "label": "23",
+        "section": "level1"
+      },
+      {
+        "id": "q24",
+        "page": 5,
+        "label": "24",
+        "section": "level1"
+      },
+      {
+        "id": "q25",
+        "page": 5,
+        "label": "25",
+        "section": "level1"
+      },
+      {
+        "id": "q26",
+        "page": 5,
+        "label": "26",
+        "section": "level1"
+      },
+      {
+        "id": "q27",
+        "page": 5,
+        "label": "27",
+        "section": "level1"
+      },
+      {
+        "id": "q28",
+        "page": 5,
+        "label": "28",
+        "section": "level1"
+      },
+      {
+        "id": "q30",
+        "page": 5,
+        "label": "30",
+        "section": "level1"
+      },
+      {
+        "id": "q31",
+        "page": 5,
+        "label": "31",
+        "section": "level1"
+      },
+      {
+        "id": "q32",
+        "page": 5,
+        "label": "32",
+        "section": "level1"
+      },
+      {
+        "id": "q33",
+        "page": 5,
+        "label": "33",
+        "section": "level1"
+      },
+      {
+        "id": "q34",
+        "page": 6,
+        "label": "34",
+        "section": "level2"
+      },
+      {
+        "id": "q35",
+        "page": 6,
+        "label": "35",
+        "section": "level2"
+      },
+      {
+        "id": "q36",
+        "page": 6,
+        "label": "36",
+        "section": "level2"
+      },
+      {
+        "id": "q37",
+        "page": 6,
+        "label": "37",
+        "section": "level2"
+      },
+      {
+        "id": "q38",
+        "page": 7,
+        "label": "38",
+        "section": "level2"
+      },
+      {
+        "id": "q39",
+        "page": 7,
+        "label": "39",
+        "section": "level2"
+      },
+      {
+        "id": "q40",
+        "page": 7,
+        "label": "40",
+        "section": "level2"
+      },
+      {
+        "id": "q41",
+        "page": 7,
+        "label": "41",
+        "section": "level2"
+      },
+      {
+        "id": "q42",
+        "page": 8,
+        "label": "42",
+        "section": "level2"
+      },
+      {
+        "id": "q43",
+        "page": 8,
+        "label": "43",
+        "section": "level2"
+      },
+      {
+        "id": "q44",
+        "page": 8,
+        "label": "44",
+        "section": "level2"
+      },
+      {
+        "id": "q45",
+        "page": 9,
+        "label": "45",
+        "section": "level2"
+      },
+      {
+        "id": "q46",
+        "page": 9,
+        "label": "46",
+        "section": "level2"
+      },
+      {
+        "id": "hw1",
+        "page": 10,
+        "label": "1",
+        "section": "homework",
+        "note": "A, B, C and D are points on the ____"
+      },
+      {
+        "id": "hw2",
+        "page": 10,
+        "label": "2",
+        "section": "homework",
+        "note": "____ is a diameter of the circle"
+      },
+      {
+        "id": "hw3",
+        "page": 10,
+        "label": "3",
+        "section": "homework",
+        "note": "OA, ____ and ____ are ____ of the circle"
+      },
+      {
+        "id": "hw4",
+        "page": 10,
+        "label": "4",
+        "section": "homework",
+        "note": "C, ____ and ____ form an isosceles triangle"
+      },
+      {
+        "id": "hw5",
+        "page": 10,
+        "label": "5",
+        "section": "homework",
+        "note": "Draw two diameters AB and CD; a radius OE; a line segment FG off the center"
+      },
+      {
+        "id": "hw6",
+        "page": 10,
+        "label": "6",
+        "section": "homework",
+        "note": "Measure AB and OE; diameter/radius relation; FG vs diameter"
+      },
+      {
+        "id": "hw7",
+        "page": 10,
+        "label": "7",
+        "section": "homework",
+        "note": "Can/cannot draw a segment longer than AB or shorter than OE"
+      },
+      {
+        "id": "hw8",
+        "page": 11,
+        "label": "8",
+        "section": "homework",
+        "note": "Table: circle P, radius 33 cm -> diameter"
+      },
+      {
+        "id": "hw9",
+        "page": 11,
+        "label": "9",
+        "section": "homework",
+        "note": "Table: circle Q, diameter 24 cm -> radius"
+      },
+      {
+        "id": "hw10",
+        "page": 11,
+        "label": "10",
+        "section": "homework",
+        "note": "Table: circle R, radius 9.5 cm -> diameter"
+      },
+      {
+        "id": "hw11",
+        "page": 11,
+        "label": "11",
+        "section": "homework",
+        "note": "Table: circle S, diameter 1 cm -> radius in mm"
+      },
+      {
+        "id": "hw12",
+        "page": 11,
+        "label": "12",
+        "section": "homework",
+        "note": "Five equal circles, radii 12 cm: find AB"
+      },
+      {
+        "id": "hw13",
+        "page": 11,
+        "label": "13",
+        "section": "homework",
+        "note": "Two large + two small circles: perimeter of the trapezium of centers"
+      },
+      {
+        "id": "hw14",
+        "page": 11,
+        "label": "14",
+        "section": "homework",
+        "note": "Semicircle on BC, radius 10 cm: area of rectangle ABCD"
+      }
+    ],
+    "anchors": {
+      "q4": "^4\\.",
+      "q5": "^5\\.",
+      "q6": "^6\\.",
+      "q18": "^18\\.",
+      "q19": "^19\\.",
+      "q20": "^20\\.",
+      "q21": "^21\\.",
+      "q22": "^22\\.",
+      "q23": "^23\\."
+    },
+    "fixedAnchors": {
+      "hw1": [
+        150.7,
+        159.7
+      ],
+      "hw2": [
+        179.7,
+        188.7
+      ],
+      "hw3": [
+        209.3,
+        218.3
+      ],
+      "hw4": [
+        253.3,
+        262.3
+      ],
+      "hw5": [
+        467.3,
+        476.3
+      ],
+      "hw6": [
+        563.7,
+        572.7
+      ],
+      "hw7": [
+        668.3,
+        677.3
+      ],
+      "hw8": [
+        140,
+        149
+      ],
+      "hw9": [
+        160,
+        169
+      ],
+      "hw10": [
+        180,
+        189
+      ],
+      "hw11": [
+        200,
+        209
+      ],
+      "hw12": [
+        265,
+        274
+      ],
+      "hw13": [
+        465,
+        474
+      ],
+      "hw14": [
+        610,
+        619
+      ]
+    },
+    "overrides": {
+      "q1": {
+        "space": 96
+      },
+      "q2": {
+        "space": 73
+      },
+      "q3": {
+        "space": 33,
+        "region": [
+          66,
+          261.9,
+          546,
+          317.9
+        ]
+      },
+      "q4": {
+        "space": 73
+      },
+      "q5": {
+        "space": 75
+      },
+      "q6": {
+        "space": 75
+      },
+      "q7": {
+        "space": 113
+      },
+      "q8": {
+        "space": 73
+      },
+      "q9": {
+        "space": 73
+      },
+      "q10": {
+        "space": 65
+      },
+      "q11": {
+        "space": 211
+      },
+      "q12": {
+        "space": 346
+      },
+      "q13": {
+        "space": 96
+      },
+      "q14": {
+        "space": 96,
+        "region": [
+          66,
+          348,
+          382,
+          350
+        ]
+      },
+      "q15": {
+        "space": 96
+      },
+      "q16": {
+        "space": 96
+      },
+      "q17": {
+        "space": 34
+      },
+      "q18": {
+        "space": 96,
+        "playAt": [
+          542,
+          520.9
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          525.9,
+          546.0
+        ]
+      },
+      "q19": {
+        "space": 96,
+        "playAt": [
+          540,
+          557.9
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          562.9,
+          546.0
+        ]
+      },
+      "q20": {
+        "space": 96,
+        "playAt": [
+          540,
+          594.9
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          599.9,
+          546.0
+        ]
+      },
+      "q21": {
+        "space": 96,
+        "playAt": [
+          540,
+          631.9
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          636.9,
+          546.0
+        ]
+      },
+      "q22": {
+        "space": 96,
+        "playAt": [
+          540,
+          668.9
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          673.9,
+          546.0
+        ]
+      },
+      "q24": {
+        "space": 191
+      },
+      "q25": {
+        "space": 167
+      },
+      "q26": {
+        "space": 73
+      },
+      "q27": {
+        "space": 75
+      },
+      "q28": {
+        "space": 73
+      },
+      "q30": {
+        "space": 96
+      },
+      "q31": {
+        "space": 96
+      },
+      "q32": {
+        "space": 58
+      },
+      "q33": {
+        "space": 198
+      },
+      "q34": {
+        "space": 92,
+        "region": [
+          66,
+          298.6,
+          380,
+          300.6
+        ]
+      },
+      "q35": {
+        "space": 118,
+        "region": [
+          66,
+          430,
+          337,
+          432
+        ]
+      },
+      "q36": {
+        "space": 124
+      },
+      "q37": {
+        "space": 283
+      },
+      "q38": {
+        "space": 65
+      },
+      "q39": {
+        "space": 99
+      },
+      "q40": {
+        "space": 176
+      },
+      "hw1": {
+        "space": 100,
+        "playAt": [
+          391.7,
+          148.2
+        ],
+        "playSize": [
+          24,
+          22
+        ],
+        "blankAt": [
+          310.0,
+          149.2,
+          380.0
+        ]
+      },
+      "hw2": {
+        "space": 99
+      },
+      "hw3": {
+        "space": 75,
+        "playAt": [
+          408,
+          178
+        ],
+        "playSize": [
+          24,
+          22
+        ],
+        "blankAt": [
+          407.0,
+          208.0,
+          546.0
+        ]
+      },
+      "hw4": {
+        "space": 59
+      },
+      "hw5": {
+        "space": 28,
+        "region": [
+          66,
+          513.3,
+          546,
+          553.3
+        ]
+      },
+      "hw6": {
+        "space": 88,
+        "region": [
+          66,
+          609.7,
+          546,
+          649.7
+        ],
+        "playAt": [
+          430,
+          562
+        ],
+        "playSize": [
+          24,
+          22
+        ],
+        "blankAt": [
+          428.0,
+          563.0,
+          546.0
+        ]
+      },
+      "hw7": {
+        "space": 163,
+        "playAt": [
+          470,
+          660
+        ],
+        "playSize": [
+          20,
+          18
+        ],
+        "blankAt": [
+          350.0,
+          660.0,
+          546.0
+        ]
+      },
+      "hw8": {
+        "space": 96,
+        "playAt": [
+          440,
+          138
+        ],
+        "playSize": [
+          20,
+          18
+        ],
+        "blankAt": [
+          345.0,
+          140,
+          460.0
+        ]
+      },
+      "hw9": {
+        "space": 96,
+        "playAt": [
+          440,
+          158
+        ],
+        "playSize": [
+          20,
+          18
+        ],
+        "blankAt": [
+          345.0,
+          160,
+          460.0
+        ]
+      },
+      "hw10": {
+        "space": 96,
+        "playAt": [
+          440,
+          178
+        ],
+        "playSize": [
+          20,
+          18
+        ],
+        "blankAt": [
+          345.0,
+          180,
+          460.0
+        ]
+      },
+      "hw11": {
+        "space": 61,
+        "region": [
+          66,
+          246,
+          546,
+          255
+        ],
+        "playAt": [
+          440,
+          198
+        ],
+        "playSize": [
+          20,
+          18
+        ],
+        "blankAt": [
+          345.0,
+          200,
+          460.0
+        ]
+      },
+      "hw12": {
+        "region": [
+          86,
+          366,
+          520,
+          432
+        ],
+        "space": 22,
+        "plain": true
+      },
+      "hw13": {
+        "region": [
+          86,
+          500,
+          388,
+          595
+        ],
+        "space": 35,
+        "plain": true
+      },
+      "hw14": {
+        "region": [
+          86,
+          647,
+          375,
+          755
+        ],
+        "space": 20,
+        "plain": true
+      },
+      "q23": {
+        "playAt": [
+          540,
+          706.0
+        ],
+        "playSize": [
+          16,
+          14
+        ],
+        "blankAt": [
+          410.0,
+          711.0,
+          546.0
+        ]
+      }
+    }
+  },
+  "media": [
+    {
+      "page": 2,
+      "region": [
+        40,
+        130,
+        546,
+        346
+      ],
+      "scene": "p5m07a:CircleBasics",
+      "src": "media/circles-basics.mp4",
+      "poster": "media/circles-basics-poster.png",
+      "title": "The parts of a circle: Center, Circumference, Radius, Diameter"
+    },
+    {
+      "page": 2,
+      "region": [
+        68,
+        556,
+        298,
+        750
+      ],
+      "scene": "p5m07a:CircleCompass",
+      "src": "media/circles-compass.mp4",
+      "poster": "media/circles-compass-poster.png",
+      "title": "How to draw a circle? — six steps with a compass"
+    }
+  ],
+  "answerStamps": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q6",
+    "q7",
+    "q8",
+    "q9",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q14",
+    "q15",
+    "q16",
+    "q17",
+    "q18",
+    "q19",
+    "q20",
+    "q21",
+    "q22",
+    "q23",
+    "q24",
+    "q25",
+    "q26",
+    "q27",
+    "q28",
+    "q30",
+    "q31",
+    "q32",
+    "q33",
+    "hw1",
+    "hw2",
+    "hw3",
+    "hw4",
+    "hw5",
+    "hw6",
+    "hw7",
+    "hw8",
+    "hw9",
+    "hw10",
+    "hw11"
+  ],
+  "stampOverride": {
+    "hw3": [
+      124,
+      205,
+      362,
+      222
+    ],
+    "hw4": [
+      127,
+      249,
+      226,
+      272
+    ],
+    "q8": [
+      218,
+      551,
+      310,
+      586
+    ],
+    "hw8": [
+      183,
+      125,
+      199,
+      141
+    ],
+    "hw10": [
+      186,
+      172,
+      208,
+      189
+    ],
+    "hw5": [
+      [
+        210,
+        311,
+        360,
+        463
+      ]
+    ]
+  }
+}
