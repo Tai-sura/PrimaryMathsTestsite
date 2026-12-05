@@ -878,11 +878,13 @@ function ayNotDiameter(root) {
   const out = readout();
   const bar = stepBar(3, () => again());
   const cx = 280, cy = 160, R = 125;
-  // Print p06: A = −90° (top); B ≈ 55.5°, C = 180°−B (horizontal BC);
-  // Y on chord BC at (cx, cy + R·sin B) — interior, not on circumference.
+  // Print p06 remeasured 2026-12-06: circle R≈123.9px (41.3pt), rms≈1.7px on q34_ac.
+  // Sole dark segment on vertical through X ends at yoff≈23.9px = 0.193R → Y on CB.
+  // B = asin(depth) ≈ 11.11° (near 3 o'clock), C = 180−B ≈ 168.89° (near 9).
+  // Prior B=55.5° (depth 0.82R) was a false spoke peak — CB was far too low.
   const A_A = -90 * DEG;
-  const A_B = 55.5 * DEG;
-  const A_C = (180 - 55.5) * DEG;
+  const A_B = 11.1087 * DEG;
+  const A_C = (180 - 11.1087) * DEG;
   const Y_DEPTH = Math.sin(A_B); // fraction of R below center
 
   function pt(a) {
