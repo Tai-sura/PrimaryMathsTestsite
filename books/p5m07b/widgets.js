@@ -812,13 +812,14 @@ function shadedRhombus(root) {
     const peri = 4 * r;
     const k = 180 / Math.max(2.2 * r, 1);
     const cx = 280, cy = 175;
-    /* slight downslope L→R as printed */
-    const ang = 8 * Math.PI / 180;
+    /* Print lock (p04 q16): white-fill rims, green rhombus; AB nearly level;
+     * A letter LEFT of left centre, B letter RIGHT of right centre.
+     * No on-canvas size label / radius spoke on the print base. */
+    const ang = 4 * Math.PI / 180;
     const A = [cx - (r * k) / 2 * Math.cos(ang), cy - (r * k) / 2 * Math.sin(ang)];
     const B = [cx + (r * k) / 2 * Math.cos(ang), cy + (r * k) / 2 * Math.sin(ang)];
-    circleD(svg, A[0], A[1], r * k, "#f3e6c8");
-    circleD(svg, B[0], B[1], r * k, "#f3e6c8");
-    /* equilateral intersections: rotate AB by ±60° */
+    S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "#fff", stroke: C.ink, "stroke-width": 2.2 }, svg);
+    S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "#fff", stroke: C.ink, "stroke-width": 2.2 }, svg);
     const dx = B[0] - A[0], dy = B[1] - A[1];
     const rot = (px, py, a) => [
       A[0] + px * Math.cos(a) - py * Math.sin(a),
@@ -828,22 +829,21 @@ function shadedRhombus(root) {
     const D = rot(dx, dy, Math.PI / 3);
     S("path", {
       d: `M${A[0]},${A[1]} L${U[0]},${U[1]} L${B[0]},${B[1]} L${D[0]},${D[1]} Z`,
-      fill: "#7dcea0", stroke: C.ink, "stroke-width": 2, opacity: 0.9,
+      fill: "#87c774", stroke: C.ink, "stroke-width": 1.8,
     }, svg);
-    for (const [pt, name] of [[A, "A"], [B, "B"]]) {
-      dotD(svg, pt[0], pt[1]);
-      labD(svg, pt[0], pt[1] + 22, name);
-    }
-    /* one side labelled once */
-    labD(svg, (A[0] + U[0]) / 2 - 14, (A[1] + U[1]) / 2, `${fmt(r)}`, C.red);
+    dotD(svg, A[0], A[1]);
+    labD(svg, A[0] - 16, A[1] + 4, "A", C.ink, "end");  /* print: letter left of A */
+    dotD(svg, B[0], B[1]);
+    labD(svg, B[0] + 14, B[1] + 5, "B", C.ink, "start");
     const ok = Math.abs(r - 8) < 1e-9;
     out.set(
       `\\text{perimeter} = 4 \\times ${fmt(r)} = ${fmt(peri)}\\text{ cm}`,
       ok,
-      `陰影四邊形四邊都是半徑（兩個等邊三角形拼成菱形），所以周界 = 4r。印題 r = 8 → 32 cm。`,
+      `陰影菱形四邊都是半徑（每個圓心在另一個圓周上），所以周界 = 4r。印題 r = 8 → 32 cm。`,
       { yes: "印題值", no: "試印題 8" },
     );
   }
+
   root.append(svg, ctl.el, quick, out.el);
   draw();
 }
@@ -883,10 +883,10 @@ function hexagonInCircle(root) {
     const cx = 280, cy = 175;
     const R = s * k;
     const verts = regular(6, cx, cy, R, -Math.PI / 2);  // vertex up, as printed
-    S("circle", { cx, cy, r: R, fill: "#b8e0d2", stroke: C.ink, "stroke-width": 2 }, svg);
+    S("circle", { cx, cy, r: R, fill: "#8cc878", stroke: C.ink, "stroke-width": 2 }, svg); /* print segments green */
     S("path", {
       d: "M" + verts.map(([x, y]) => `${x},${y}`).join("L") + "Z",
-      fill: "#9fd4c4", stroke: C.ink, "stroke-width": 2,
+      fill: "#46bedc", stroke: C.ink, "stroke-width": 2, /* print hexagon cyan */
     }, svg);
     for (const [x, y] of verts) segD(svg, cx, cy, x, y, C.ink, 1.4);
     dotD(svg, cx, cy);
@@ -1082,28 +1082,34 @@ function q26TrapeziumCentres(root) {
 
   function again() {
     const r = rSlider.get();
-    // Print ratio large/small ≈ 1.56; use 1.55 so external stack fits.
-    const R = r * 1.55;
+    // Print lock (p07): R/r ≈ 1.562; external tangency (dist = R+r / 2r / 2R).
+    // Fills stroke-free then stroked — no white crescent at contacts.
+    const R = r * 1.562;
     const step = bar.get();
     const PX = 14;
     const rs = r * PX, Rl = R * PX;
     const midX = 280;
-    const topY = 70, botY = topY + (rs + Rl);   // externally tangent vertically
+    const topY = 70, botY = topY + (rs + Rl);
     const TL = [midX - rs, topY], TR = [midX + rs, topY];
     const BL = [midX - Rl, botY], BR = [midX + Rl, botY];
-    // craft-paper rectangle
     const pad = 16;
     const rx0 = BL[0] - Rl - pad, ry0 = TL[1] - rs - pad;
     const rx1 = BR[0] + Rl + pad, ry1 = BL[1] + Rl + pad;
     clear(svg);
     S("rect", {
       x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0,
-      fill: "#d8e8f8", stroke: C.ink, "stroke-width": 1.6,
+      fill: "#cfe0f0", stroke: C.ink, "stroke-width": 1.6,
     }, svg);
-    circleD(svg, TL[0], TL[1], rs, "#ffe9a8");
-    circleD(svg, TR[0], TR[1], rs, "#ffe9a8");
-    circleD(svg, BL[0], BL[1], Rl, "#ffe9a8");
-    circleD(svg, BR[0], BR[1], Rl, "#ffe9a8");
+    /* Fill radius +1.2 px so external contacts merge into continuous yellow
+     * (print has no white crescent); stroke stays on the true rim. */
+    const YEL = "#ffe08a";
+    const FAT = 1.2;
+    for (const [cx, cy, rr] of [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]]) {
+      S("circle", { cx, cy, r: rr + FAT, fill: YEL, stroke: "none" }, svg);
+    }
+    for (const [cx, cy, rr] of [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]]) {
+      S("circle", { cx, cy, r: rr, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
+    }
 
     if (step >= 1) {
       for (const [pt, nm] of [[TL, "A"], [TR, "B"], [BR, "C"], [BL, "D"]]) {
