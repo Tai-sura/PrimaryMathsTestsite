@@ -135,6 +135,7 @@ export const SOLUTIONS = [
     blank: "18",
     boxes: [{
       steps: [
+        t("Each small circle has radius 3 cm, so each small diameter is 6 cm."),
         t("MN passes through the centres of the 3 small circles, so it is made of 3 diameters of 6 cm."),
         m(`= 3 \\times 6 = ${U("18\\ \\text{cm}")}`),
       ],
@@ -179,6 +180,7 @@ export const SOLUTIONS = [
     blank: "32",
     boxes: [{
       steps: [
+        t("Each centre lies on the other circle, so AB equals the common radius 8 cm."),
         t("Each of the four parts of the shaded boundary is as long as a radius, 8 cm."),
         m(`= 8 \\times 4 = ${U("32\\ \\text{cm}")}`),
       ],
@@ -193,6 +195,7 @@ export const SOLUTIONS = [
     boxes: [{
       steps: [
         h("(a)"),
+        t("Six identical equilateral triangles meet at the centre, so each triangle side equals the circle radius."),
         t("The hexagon has 6 sides, each the side of the equilateral triangles."),
         m(`\\text{perimeter} = 24 \\times 6 = ${U("144\\ \\text{cm}")}`),
         h("(b)"),

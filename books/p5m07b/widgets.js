@@ -552,6 +552,7 @@ function nestedRadii(root) {
   const svg = scene(B7W, B7H);
   const ctl = slider({ label: "中圓半徑 m（cm）", min: 4, max: 12, step: 1, value: 8 });
   const out = readout();
+  const bar = stepBar(3, () => draw());
   const quick = buttonRow([
     ["印題 8 cm", () => ctl.set(8)],
     ["較小 6", () => ctl.set(6)],
@@ -561,48 +562,58 @@ function nestedRadii(root) {
   ctl.on((v) => { m = v; draw(); });
   function draw() {
     clear(svg);
+    const step = bar.get();
     const small = m / 2;
     const large = 2 * m;
-    const diam = 2 * large;                 // = 4m; keep unrounded chain from m
-    const k = 140 / Math.max(large, 1);     // px per cm
+    const diam = 2 * large;
+    const k = 140 / Math.max(large, 1);
     const cx = 280;
     const top = 36;
     const P = [cx, top + small * k];
     const Q = [cx, top + m * k];
     const R = [cx, top + large * k];
-    circleD(svg, R[0], R[1], large * k, "#f7c27a");
-    circleD(svg, Q[0], Q[1], m * k, "#ffd95e");
-    circleD(svg, P[0], P[1], small * k, "#ffe9a8");
-    /* middle radius only — the printed "8 cm" — drawn once */
-    segD(svg, Q[0], Q[1], Q[0] - m * k, Q[1], C.ink, 2);
-    labD(svg, Q[0] - m * k / 2, Q[1] - 12, `${fmt(m)} cm`, C.red);
-    for (const [pt, name] of [[P, "P"], [Q, "Q"], [R, "R"]]) {
+    /* fills then strokes (nested: large → middle → small) */
+    S("circle", { cx: R[0], cy: R[1], r: large * k, fill: "#f7c27a", stroke: "none" }, svg);
+    if (step >= 1) S("circle", { cx: Q[0], cy: Q[1], r: m * k, fill: "#ffd95e", stroke: "none" }, svg);
+    if (step >= 2) S("circle", { cx: P[0], cy: P[1], r: small * k, fill: "#ffe9a8", stroke: "none" }, svg);
+    S("circle", { cx: R[0], cy: R[1], r: large * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 1) S("circle", { cx: Q[0], cy: Q[1], r: m * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 2) S("circle", { cx: P[0], cy: P[1], r: small * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 3) {
+      segD(svg, Q[0], Q[1], Q[0] - m * k, Q[1], C.ink, 2);
+      labD(svg, Q[0] - m * k / 2, Q[1] - 12, `${fmt(m)} cm`, C.red);
+    }
+    const labs = [[R, "R"]];
+    if (step >= 1) labs.push([Q, "Q"]);
+    if (step >= 2) labs.push([P, "P"]);
+    for (const [pt, name] of labs) {
       dotD(svg, pt[0], pt[1]);
       labD(svg, pt[0] + 12, pt[1] + 5, name, C.ink, "start");
     }
     const ok = Math.abs(m - 8) < 1e-9;
-    out.set(
-      `\\text{small } r = ${fmt(m)} \\div 2 = ${fmt(small)}\\text{ cm},\\quad
-        \\text{large diameter} = 2 \\times ${fmt(large)} = ${fmt(diam)}\\text{ cm}`,
-      ok,
-      `三圓在頂點相切，所以 PQ = 中圓半徑 − 小圓半徑 = 小圓半徑，即小圓半徑 = m ÷ 2；QR = 大圓半徑 − 中圓半徑 = 中圓半徑，即大圓半徑 = 2m，直徑 = 4m。印題 m = 8 → 小圓 4 cm、大圓直徑 32 cm。`,
-      { yes: "印題值", no: "試印題 8" },
-    );
+    if (step === 0) {
+      out.set(`R = \\text{大圓心},\\quad R_{\\text{large}} = 2m`, true,
+        "先認大圓：三圓在頂點相切，大圓心 R 在中圓圓周上。", { yes: "大圓" });
+    } else if (step === 1) {
+      out.set(`Q = \\text{中圓心},\\quad m = ${fmt(m)}\\text{ cm}`, true,
+        "加上中圓：Q 在小圓圓周上；中圓半徑就是印題標的 m。", { yes: "中圓" });
+    } else if (step === 2) {
+      out.set(`P = \\text{小圓心},\\quad r = m \\div 2 = ${fmt(small)}\\text{ cm}`, true,
+        "小圓半徑 = PQ = m − r → r = m ÷ 2。", { yes: "小圓" });
+    } else {
+      out.set(
+        `\\text{small } r = ${fmt(m)} \\div 2 = ${fmt(small)}\\text{ cm},\\quad
+          \\text{large diameter} = 2 \\times ${fmt(large)} = ${fmt(diam)}\\text{ cm}`,
+        ok,
+        `三圓在頂點相切，所以 PQ = 中圓半徑 − 小圓半徑 = 小圓半徑，即小圓半徑 = m ÷ 2；QR = 大圓半徑 − 中圓半徑 = 中圓半徑，即大圓半徑 = 2m，直徑 = 4m。印題 m = 8 → 小圓 4 cm、大圓直徑 32 cm。`,
+        { yes: "印題值", no: "試印題 8" },
+      );
+    }
   }
-  root.append(svg, ctl.el, quick, out.el);
+  root.append(svg, bar.el, ctl.el, quick, out.el);
   draw();
 }
 
-/**
- * q12 — large diameter MN through 3 equal mutually tangent small circles.
- *
- * Measured from pages/p03.jpg at 3 px/pt:
- *   MN tilts ≈ 50–60° from +x (M at top-right, N at bottom-left)
- *   three equal circles packed along MN; outer small circles touch the large circle at M and N
- *   figure left column ~ page y 640–780 pt
- *
- * Geometry (ANS): small r = 3 → MN = 6r = 18.
- */
 function threeOnDiameter(root) {
   root.append(question(
     "MN 是大圓直徑，穿過 3 個一樣大的小圓圓心；小圓半徑 = r（用滑桿改）。",
@@ -614,6 +625,7 @@ function threeOnDiameter(root) {
   const svg = scene(B7W, B7H);
   const ctl = slider({ label: "小圓半徑 r（cm）", min: 1, max: 6, step: 0.5, value: 3 });
   const out = readout();
+  const bar = stepBar(2, () => draw());
   const quick = buttonRow([
     ["印題 3 cm", () => ctl.set(3)],
     ["2 cm", () => ctl.set(2)],
@@ -623,39 +635,60 @@ function threeOnDiameter(root) {
   ctl.on((v) => { r = v; draw(); });
   function draw() {
     clear(svg);
-    const MN = 6 * r;                       // unrounded from r
+    const step = bar.get();
+    const MN = 6 * r;
     const k = 220 / Math.max(MN, 1);
-    const ang = -55 * Math.PI / 180;        // print: M top-right → N bottom-left
+    const ang = -55 * Math.PI / 180;
     const ux = Math.cos(ang), uy = Math.sin(ang);
     const cx = 280, cy = 175;
     const half = (MN / 2) * k;
     const M = [cx + ux * half, cy + uy * half];
     const N = [cx - ux * half, cy - uy * half];
-    circleD(svg, cx, cy, half, "#f3e6c8");
-    for (const t of [-2 * r, 0, 2 * r]) {
-      const px = cx + ux * t * k, py = cy + uy * t * k;
-      circleD(svg, px, py, r * k, "#cfe8ff");
-      dotD(svg, px, py);
+    S("circle", { cx, cy, r: half, fill: "#f3e6c8", stroke: "none" }, svg);
+    if (step >= 1) {
+      for (const t of [-2 * r, 0, 2 * r]) {
+        const px = cx + ux * t * k, py = cy + uy * t * k;
+        S("circle", { cx: px, cy: py, r: r * k, fill: "#cfe8ff", stroke: "none" }, svg);
+      }
     }
-    segD(svg, M[0], M[1], N[0], N[1], C.ink, 2);
-    dotD(svg, M[0], M[1]); dotD(svg, N[0], N[1]);
-    labD(svg, M[0] + 10, M[1] - 6, "M", C.ink, "start");
-    labD(svg, N[0] - 10, N[1] + 16, "N", C.ink, "end");
-    dimD(svg,
-      cx - uy * (r * k + 18), cy + ux * (r * k + 18),
-      cx - uy * (r * k + 18) + ux * 2 * r * k, cy + ux * (r * k + 18) + uy * 2 * r * k,
-      `${fmt(2 * r)} cm`, C.blue, 0, -10);
+    S("circle", { cx, cy, r: half, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 1) {
+      for (const t of [-2 * r, 0, 2 * r]) {
+        const px = cx + ux * t * k, py = cy + uy * t * k;
+        S("circle", { cx: px, cy: py, r: r * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+        dotD(svg, px, py);
+      }
+    }
+    if (step >= 2) {
+      segD(svg, M[0], M[1], N[0], N[1], C.ink, 2);
+      dotD(svg, M[0], M[1]); dotD(svg, N[0], N[1]);
+      labD(svg, M[0] + 10, M[1] - 6, "M", C.ink, "start");
+      labD(svg, N[0] - 10, N[1] + 16, "N", C.ink, "end");
+      dimD(svg,
+        cx - uy * (r * k + 18), cy + ux * (r * k + 18),
+        cx - uy * (r * k + 18) + ux * 2 * r * k, cy + ux * (r * k + 18) + uy * 2 * r * k,
+        `${fmt(2 * r)} cm`, C.blue, 0, -10);
+    }
     const ok = Math.abs(r - 3) < 1e-9;
-    out.set(
-      `\\text{MN} = 3 \\times 2r = 6 \\times ${fmt(r)} = ${fmt(MN)}\\text{ cm}`,
-      ok,
-      `MN 穿過三個一樣大的小圓圓心，又是大圓直徑，所以 MN = 3 個小圓直徑 = 6r。印題 r = 3 → MN = 18 cm。`,
-      { yes: "印題值", no: "試印題 3" },
-    );
+    if (step === 0) {
+      out.set(`\\text{large circle along MN}`, true,
+        "先認大圓：MN 將會是大圓直徑。", { yes: "大圓" });
+    } else if (step === 1) {
+      out.set(`3 \\times \\text{equal small circles},\\ r = ${fmt(r)}\\text{ cm}`, true,
+        "三個一樣大的小圓沿直徑相切；每個直徑 = 2r。", { yes: "小圓" });
+    } else {
+      out.set(
+        `\\text{MN} = 3 \\times 2r = 6 \\times ${fmt(r)} = ${fmt(MN)}\\text{ cm}`,
+        ok,
+        `MN 穿過三個一樣大的小圓圓心，又是大圓直徑，所以 MN = 3 個小圓直徑 = 6r。印題 r = 3 → MN = 18 cm。`,
+        { yes: "印題值", no: "試印題 3" },
+      );
+    }
   }
-  root.append(svg, ctl.el, quick, out.el);
+  root.append(svg, bar.el, ctl.el, quick, out.el);
   draw();
 }
+
 
 /**
  * q13–q15 share one printed figure: 2 small + 2 large externally tangent circles;
@@ -692,6 +725,7 @@ function fourCircleTrapezium(root, focus) {
   root.append(question(BLURB[focus], LETS[focus]));
   const svg = scene(B7W, B7H);
   const out = readout();
+  const bar = stepBar(3, () => draw());
   let v, ctl, quick;
   if (focus === "q13") {
     ctl = slider({ label: "大圓半徑 R（cm）", min: 10, max: 24, step: 1, value: 17 });
@@ -714,69 +748,85 @@ function fourCircleTrapezium(root, focus) {
 
   function draw() {
     clear(svg);
+    const step = bar.get();
     const rs = focus === "q13" ? 13 : v;
     const rl = focus === "q13" ? v : 17;
     const WX = 2 * rs, YZ = 2 * rl, WZ = rs + rl, XY = rs + rl;
     const peri = WX + XY + YZ + WZ;
-    /* place centres from tangency: WX horizontal, ZY horizontal, WZ = rs+rl */
     const k = 200 / Math.max(YZ + 2 * rl, 1);
     const cx = 280, cy = 160;
     const W = [cx - WX * k / 2, cy];
     const X = [cx + WX * k / 2, cy];
-    /* vertical drop from W to Z: height of trapezium */
     const h = Math.sqrt(Math.max(0, WZ * WZ - ((YZ - WX) / 2) ** 2));
     const Z = [cx - YZ * k / 2, cy + h * k];
     const Y = [cx + YZ * k / 2, cy + h * k];
-    circleD(svg, W[0], W[1], rs * k, "#cfe8ff");
-    circleD(svg, X[0], X[1], rs * k, "#cfe8ff");
-    circleD(svg, Z[0], Z[1], rl * k, "#f7c27a");
-    circleD(svg, Y[0], Y[1], rl * k, "#f7c27a");
-    /* trapezium sides — draw each length once as a label on its side */
-    segD(svg, W[0], W[1], X[0], X[1], C.ink, 2);
-    segD(svg, X[0], X[1], Y[0], Y[1], C.ink, 2);
-    segD(svg, Y[0], Y[1], Z[0], Z[1], C.ink, 2);
-    segD(svg, Z[0], Z[1], W[0], W[1], C.ink, 2);
-    for (const [pt, name] of [[W, "W"], [X, "X"], [Y, "Y"], [Z, "Z"]]) {
-      dotD(svg, pt[0], pt[1]);
-      labD(svg, pt[0], pt[1] - 14, name);
+    /* fills then strokes */
+    for (const [pt, rr, col] of [[W, rs, "#cfe8ff"], [X, rs, "#cfe8ff"], [Z, rl, "#f7c27a"], [Y, rl, "#f7c27a"]]) {
+      S("circle", { cx: pt[0], cy: pt[1], r: rr * k, fill: col, stroke: "none" }, svg);
     }
-    if (focus === "q13") {
-      /* diameter of one large circle — draw once across circle Y */
-      segD(svg, Y[0] - rl * k, Y[1], Y[0] + rl * k, Y[1], C.red, 2);
-      labD(svg, Y[0], Y[1] + rl * k + 18, `diameter ${fmt(2 * rl)} cm`, C.red);
-      const ok = Math.abs(rl - 17) < 1e-9;
-      out.set(
-        `\\text{large diameter} = 2 \\times ${fmt(rl)} = ${fmt(2 * rl)}\\text{ cm}`,
-        ok,
-        `大圓半徑 R，直徑就係 2R。印題 R = 17 → 直徑 34 cm。（ANS 鍵誤寫 340；17 × 2 = 34。）`,
-        { yes: "印題值", no: "試印題 17" },
-      );
-    } else if (focus === "q14") {
-      labD(svg, (W[0] + Z[0]) / 2 - 18, (W[1] + Z[1]) / 2, `${fmt(WZ)}`, C.red);
-      const ok = Math.abs(rs - 13) < 1e-9;
-      out.set(
-        `\\text{WZ} = ${fmt(rs)} + 17 = ${fmt(WZ)}\\text{ cm}`,
-        ok,
-        `WZ 連接小圓心 W 同大圓心 Z，兩圓外切，所以 WZ = 小圓半徑 + 大圓半徑。印題 13 + 17 = 30 cm。`,
-        { yes: "印題值", no: "試印題 13" },
-      );
+    for (const [pt, rr] of [[W, rs], [X, rs], [Z, rl], [Y, rl]]) {
+      S("circle", { cx: pt[0], cy: pt[1], r: rr * k, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    }
+    if (step >= 1) {
+      for (const [pt, name] of [[W, "W"], [X, "X"], [Y, "Y"], [Z, "Z"]]) {
+        dotD(svg, pt[0], pt[1]);
+        labD(svg, pt[0], pt[1] - 14, name);
+      }
+    }
+    if (step >= 2) {
+      segD(svg, W[0], W[1], X[0], X[1], C.ink, 2);
+      segD(svg, X[0], X[1], Y[0], Y[1], C.ink, 2);
+      segD(svg, Y[0], Y[1], Z[0], Z[1], C.ink, 2);
+      segD(svg, Z[0], Z[1], W[0], W[1], C.ink, 2);
+    }
+    if (step >= 3) {
+      if (focus === "q13") {
+        segD(svg, Y[0] - rl * k, Y[1], Y[0] + rl * k, Y[1], C.red, 2);
+        labD(svg, Y[0], Y[1] + rl * k + 18, `diameter ${fmt(2 * rl)} cm`, C.red);
+        const ok = Math.abs(rl - 17) < 1e-9;
+        out.set(
+          `\\text{large diameter} = 2 \\times ${fmt(rl)} = ${fmt(2 * rl)}\\text{ cm}`,
+          ok,
+          `大圓半徑 R，直徑就係 2R。印題 R = 17 → 直徑 34 cm。（ANS 鍵誤寫 340；17 × 2 = 34。）`,
+          { yes: "印題值", no: "試印題 17" },
+        );
+      } else if (focus === "q14") {
+        labD(svg, (W[0] + Z[0]) / 2 - 18, (W[1] + Z[1]) / 2, `${fmt(WZ)}`, C.red);
+        const ok = Math.abs(rs - 13) < 1e-9;
+        out.set(
+          `\\text{WZ} = ${fmt(rs)} + 17 = ${fmt(WZ)}\\text{ cm}`,
+          ok,
+          `WZ 連接小圓心 W 同大圓心 Z，兩圓外切，所以 WZ = 小圓半徑 + 大圓半徑。印題 13 + 17 = 30 cm。`,
+          { yes: "印題值", no: "試印題 13" },
+        );
+      } else {
+        labD(svg, (W[0] + X[0]) / 2, (W[1] + X[1]) / 2 - 12, `${fmt(WX)}`, C.blue);
+        labD(svg, (X[0] + Y[0]) / 2 + 12, (X[1] + Y[1]) / 2, `${fmt(XY)}`, C.pink);
+        labD(svg, (Y[0] + Z[0]) / 2, (Y[1] + Z[1]) / 2 + 18, `${fmt(YZ)}`, C.green);
+        labD(svg, (Z[0] + W[0]) / 2 - 12, (Z[1] + W[1]) / 2, `${fmt(WZ)}`, C.red);
+        const ok = Math.abs(rs - 13) < 1e-9;
+        out.set(
+          `\\text{perimeter} = ${fmt(WX)} + ${fmt(XY)} + ${fmt(YZ)} + ${fmt(WZ)} = ${fmt(peri)}\\text{ cm}`,
+          ok,
+          `WX = 2r、YZ = 2 × 17、WZ = XY = r + 17。印題 r = 13 → 周界 26 + 30 + 34 + 30 = 120 cm。`,
+          { yes: "印題值", no: "試印題 13" },
+        );
+      }
+    } else if (step === 0) {
+      out.set(`2\\ \\text{small} + 2\\ \\text{large, externally tangent}`, true,
+        "先認四圓：上排兩個小圓、下排兩個大圓，相鄰都外切。", { yes: "認圓" });
+    } else if (step === 1) {
+      out.set(`W,X = \\text{小圓心},\\quad Z,Y = \\text{大圓心}`, true,
+        "標出四個圓心；稍後連線就是梯形 WXYZ。", { yes: "圓心" });
     } else {
-      labD(svg, (W[0] + X[0]) / 2, (W[1] + X[1]) / 2 - 12, `${fmt(WX)}`, C.blue);
-      labD(svg, (X[0] + Y[0]) / 2 + 12, (X[1] + Y[1]) / 2, `${fmt(XY)}`, C.pink);
-      labD(svg, (Y[0] + Z[0]) / 2, (Y[1] + Z[1]) / 2 + 18, `${fmt(YZ)}`, C.green);
-      labD(svg, (Z[0] + W[0]) / 2 - 12, (Z[1] + W[1]) / 2, `${fmt(WZ)}`, C.red);
-      const ok = Math.abs(rs - 13) < 1e-9;
-      out.set(
-        `\\text{perimeter} = ${fmt(WX)} + ${fmt(XY)} + ${fmt(YZ)} + ${fmt(WZ)} = ${fmt(peri)}\\text{ cm}`,
-        ok,
-        `WX = 2r、YZ = 2 × 17、WZ = XY = r + 17。印題 r = 13 → 周界 26 + 30 + 34 + 30 = 120 cm。`,
-        { yes: "印題值", no: "試印題 13" },
-      );
+      out.set(`WXYZ\\ \\text{isosceles trapezium}`, true,
+        "連圓心：WX ∥ ZY，WZ = XY = r + R，所以是等腰梯形。", { yes: "梯形" });
     }
   }
-  root.append(svg, ctl.el, quick, out.el);
+  root.append(svg, bar.el, ctl.el, quick, out.el);
   draw();
 }
+
 
 /**
  * q16 — two equal circles; each centre lies on the other circle; shaded rhombus
@@ -802,6 +852,7 @@ function shadedRhombus(root) {
   const svg = scene(B7W, 400);
   const ctl = slider({ label: "半徑 r（cm）", min: 4, max: 14, step: 1, value: 8 });
   const out = readout();
+  const bar = stepBar(3, () => draw());
   const quick = buttonRow([
     ["印題 8 cm", () => ctl.set(8)],
     ["6 cm", () => ctl.set(6)],
@@ -811,59 +862,67 @@ function shadedRhombus(root) {
   ctl.on((v) => { r = v; draw(); });
   function draw() {
     clear(svg);
+    const step = bar.get();
     const peri = 4 * r;
-    /* Print lock (p04 single-figure crop, t31u remasure):
-     * Centre-dots A/B (NOT letter glyphs): AB atan2 = +37.07° CW.
-     * Green edge-fit verts = same equilateral (UD/AB=1.732, ∠B=120°) inset
-     * ~2 px from centre-dots; PCA long-diag ≈127° on both print & widget.
-     * t30u rejection was presentation: small figure in empty canvas + round
-     * linejoin blunted the wide ∠B Tai marked. Fix: larger scale, tight
-     * frame, miter joins. Geometry stays rigid equilateral on centre-dots. */
+    /* Print lock: AB = +37.07° CW; rigid equilateral; paint fills then strokes. */
     const ang = 37.07 * Math.PI / 180;
-    const k = 210 / Math.max(2.2 * r, 1);   // larger than t30u (180) so figure fills
+    const k = 210 / Math.max(2.2 * r, 1);
     const half = (r * k) / 2;
-    /* Place mid of AB at canvas centre; pad for r around furthest vertex. */
     const cx = 280, cy = 200;
     const A = [cx - half * Math.cos(ang), cy - half * Math.sin(ang)];
     const B = [cx + half * Math.cos(ang), cy + half * Math.sin(ang)];
     const dx = B[0] - A[0], dy = B[1] - A[1];
-    /* Screen y↓: +θ = CW. ±60° from AB → equilateral U/D (UD = r√3). */
     const rot = (px, py, a) => [
       A[0] + px * Math.cos(a) - py * Math.sin(a),
       A[1] + px * Math.sin(a) + py * Math.cos(a),
     ];
     const U = rot(dx, dy, -Math.PI / 3);
     const D = rot(dx, dy, Math.PI / 3);
-    /* Paint order (t32u): fills first, then BOTH complete circle strokes with
-     * fill:none ON TOP — otherwise B's opaque white fill hides A's rim through
-     * disk B (the arc that must pass through centre-dot B). Same for B through A.
-     * Print shows hollow complete circles; rhombus fill sits under the rims. */
+    /* Always draw both hollow circles with strokes on top (t32u). */
     S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "#fff", stroke: "none" }, svg);
     S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "#fff", stroke: "none" }, svg);
-    S("path", {
-      d: `M${A[0]},${A[1]} L${U[0]},${U[1]} L${B[0]},${B[1]} L${D[0]},${D[1]} Z`,
-      fill: "#87c774", stroke: C.ink, "stroke-width": 1.5,
-      "stroke-linejoin": "miter", "stroke-miterlimit": 8,
-    }, svg);
+    if (step >= 2) {
+      S("path", {
+        d: `M${A[0]},${A[1]} L${U[0]},${U[1]} L${B[0]},${B[1]} L${D[0]},${D[1]} Z`,
+        fill: "#87c774", stroke: C.ink, "stroke-width": 1.5,
+        "stroke-linejoin": "miter", "stroke-miterlimit": 8,
+      }, svg);
+    }
     S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
     S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
-    /* Dots/letters last so they sit on the strokes at the centres. */
+    if (step >= 1) {
+      /* Mark that each centre lies on the other circle (AB = r). */
+      segD(svg, A[0], A[1], B[0], B[1], C.amber, 2.2);
+      labD(svg, (A[0] + B[0]) / 2 + 10, (A[1] + B[1]) / 2 - 12, `AB = r`, C.amber);
+    }
     dotD(svg, A[0], A[1]);
     labD(svg, A[0] - 16, A[1] + 4, "A", C.ink, "end");
     dotD(svg, B[0], B[1]);
     labD(svg, B[0] + 14, B[1] + 5, "B", C.ink, "start");
     const ok = Math.abs(r - 8) < 1e-9;
-    out.set(
-      `\\text{perimeter} = 4 \\times ${fmt(r)} = ${fmt(peri)}\\text{ cm}`,
-      ok,
-      `陰影菱形四邊都是半徑（每個圓心在另一個圓周上），所以周界 = 4r。印題 r = 8 → 32 cm。`,
-      { yes: "印題值", no: "試印題 8" },
-    );
+    if (step === 0) {
+      out.set(`A,B\\ \\text{centres};\\ \\text{each rim through the other centre}`, true,
+        "兩圓一樣大；注意 A 的圓周清楚穿過 B 圓心、B 的圓周穿過 A 圓心。", { yes: "兩圓" });
+    } else if (step === 1) {
+      out.set(`AB = r = ${fmt(r)}\\text{ cm}`, true,
+        "每個圓心都在另一個圓周上，所以圓心距 AB 等於半徑 r。", { yes: "AB = r" });
+    } else if (step === 2) {
+      out.set(`\\text{shaded rhombus} = 2 \\times \\text{equilateral}`, true,
+        "陰影四邊都是半徑：上下交點與 A、B 組成兩個等邊三角形 → 菱形。", { yes: "菱形" });
+    } else {
+      out.set(
+        `\\text{perimeter} = 4 \\times ${fmt(r)} = ${fmt(peri)}\\text{ cm}`,
+        ok,
+        `陰影菱形四邊都是半徑（每個圓心在另一個圓周上），所以周界 = 4r。印題 r = 8 → 32 cm。`,
+        { yes: "印題值", no: "試印題 8" },
+      );
+    }
   }
 
-  root.append(svg, ctl.el, quick, out.el);
+  root.append(svg, bar.el, ctl.el, quick, out.el);
   draw();
 }
+
 
 /**
  * q17 — circle + 6 identical equilateral triangles → regular hexagon inscribed in the circle.
@@ -885,6 +944,7 @@ function hexagonInCircle(root) {
   const svg = scene(B7W, B7H);
   const ctl = slider({ label: "邊長 s（cm）", min: 8, max: 30, step: 1, value: 24 });
   const out = readout();
+  const bar = stepBar(3, () => draw());
   const quick = buttonRow([
     ["印題 24 cm", () => ctl.set(24)],
     ["12 cm", () => ctl.set(12)],
@@ -894,34 +954,60 @@ function hexagonInCircle(root) {
   ctl.on((v) => { s = v; draw(); });
   function draw() {
     clear(svg);
+    const step = bar.get();
     const peri = 6 * s;
     const diam = 2 * s;
     const k = 130 / Math.max(s, 1);
     const cx = 280, cy = 175;
     const R = s * k;
-    const verts = regular(6, cx, cy, R, -Math.PI / 2);  // vertex up, as printed
-    S("circle", { cx, cy, r: R, fill: "#8cc878", stroke: C.ink, "stroke-width": 2 }, svg); /* print segments green */
-    S("path", {
-      d: "M" + verts.map(([x, y]) => `${x},${y}`).join("L") + "Z",
-      fill: "#46bedc", stroke: C.ink, "stroke-width": 2, /* print hexagon cyan */
-    }, svg);
-    for (const [x, y] of verts) segD(svg, cx, cy, x, y, C.ink, 1.4);
-    dotD(svg, cx, cy);
-    /* one side labelled once */
-    const a = verts[0], b = verts[1];
-    labD(svg, (a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2 - 4, `${fmt(s)} cm`, C.red);
+    const verts = regular(6, cx, cy, R, -Math.PI / 2);
+    /* fill circle, then hexagon, then strokes / radii */
+    S("circle", { cx, cy, r: R, fill: "#8cc878", stroke: "none" }, svg);
+    if (step >= 1) {
+      S("path", {
+        d: "M" + verts.map(([x, y]) => `${x},${y}`).join("L") + "Z",
+        fill: "#46bedc", stroke: "none",
+      }, svg);
+    }
+    S("circle", { cx, cy, r: R, fill: "none", stroke: C.ink, "stroke-width": 2 }, svg);
+    if (step >= 1) {
+      S("path", {
+        d: "M" + verts.map(([x, y]) => `${x},${y}`).join("L") + "Z",
+        fill: "none", stroke: C.ink, "stroke-width": 2,
+      }, svg);
+    }
+    if (step >= 2) {
+      for (const [x, y] of verts) segD(svg, cx, cy, x, y, C.ink, 1.4);
+      dotD(svg, cx, cy);
+    }
+    if (step >= 3) {
+      const a = verts[0], b = verts[1];
+      labD(svg, (a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2 - 4, `${fmt(s)} cm`, C.red);
+    }
     const ok = Math.abs(s - 24) < 1e-9;
-    out.set(
-      `\\text{perimeter} = 6 \\times ${fmt(s)} = ${fmt(peri)}\\text{ cm},\\quad
-        \\text{diameter} = 2 \\times ${fmt(s)} = ${fmt(diam)}\\text{ cm}`,
-      ok,
-      `正六邊形由 6 個等邊三角形組成，邊長 = 半徑 = s，所以周界 = 6s，直徑 = 2s。印題 s = 24 → 周界 144 cm、直徑 48 cm。`,
-      { yes: "印題值", no: "試印題 24" },
-    );
+    if (step === 0) {
+      out.set(`\\text{circle through 6 vertices}`, true,
+        "外接圓：六個頂點都在圓周上；半徑稍後等於三角形邊長 s。", { yes: "圓" });
+    } else if (step === 1) {
+      out.set(`\\text{regular hexagon}`, true,
+        "正六邊形內接於圓；每邊稍後等於半徑。", { yes: "六邊形" });
+    } else if (step === 2) {
+      out.set(`6 \\times \\text{equilateral triangles}`, true,
+        "由中心連到六個頂點，得到 6 個一樣大的等邊三角形；邊長 = 半徑 = s。", { yes: "三角形" });
+    } else {
+      out.set(
+        `\\text{perimeter} = 6 \\times ${fmt(s)} = ${fmt(peri)}\\text{ cm},\\quad
+          \\text{diameter} = 2 \\times ${fmt(s)} = ${fmt(diam)}\\text{ cm}`,
+        ok,
+        `正六邊形由 6 個等邊三角形組成，邊長 = 半徑 = s，所以周界 = 6s，直徑 = 2s。印題 s = 24 → 周界 144 cm、直徑 48 cm。`,
+        { yes: "印題值", no: "試印題 24" },
+      );
+    }
   }
-  root.append(svg, ctl.el, quick, out.el);
+  root.append(svg, bar.el, ctl.el, quick, out.el);
   draw();
 }
+
 
 
 
