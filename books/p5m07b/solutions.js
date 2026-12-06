@@ -262,6 +262,7 @@ export const SOLUTIONS = [
     id: "q23",
     boxes: [{
       steps: [
+        t("Each rhombus side equals a large radius plus a small radius (9 cm)."),
         m(`\\text{side of the rhombus} = 84 \\div 4 = 21\\ \\text{cm}`),
         m(`\\text{large radius} = 21 - 9 = ${U("12\\ \\text{cm}")}`),
       ],

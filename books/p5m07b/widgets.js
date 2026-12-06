@@ -124,6 +124,10 @@ function tangentModel(root, start) {
 
   let id = PRESETS.includes(start) ? start : "q18";
   let v = 0;                                    // the slider's value, in cm (or cm of overlap)
+  /* Per-question teaching steps (q18/19/22–25). q28/q29 stay flat.
+   * Length lock / print geometry unchanged; steps stage labels, highlights, readout. */
+  const STEP_MAX = { q18: 3, q19: 3, q22: 3, q23: 3, q24: 3, q25: 3 };
+  const bar = STEP_MAX[id] != null ? stepBar(STEP_MAX[id], () => again()) : null;
 
   const SLIDE = {
     q18: { label: "小圓直徑 d（cm）", min: 6, max: 56, step: 2, value: 36 },
@@ -167,21 +171,40 @@ function tangentModel(root, start) {
   function again() {
     clear(svg);
     const f = fmt;
+    const step = bar ? bar.get() : 99;           // no bar → show full figure
     if (id === "q18") {
       /* Concentric: both circles share Q, so RS is what is left of the radius after QR. */
       const R = 30, r = v / 2, k = 230 / (2 * R);
       circleD(svg, cx, cy, R * k, "#f7c27a");
-      circleD(svg, cx, cy, r * k, "#ffd95e");
-      segD(svg, cx - R * k, cy, cx + R * k, cy);
-      dotD(svg, cx - R * k, cy); dotD(svg, cx, cy); dotD(svg, cx + r * k, cy); dotD(svg, cx + R * k, cy);
-      labD(svg, cx - R * k - 12, cy - 8, "P", C.ink, "end");
+      if (step >= 1) circleD(svg, cx, cy, r * k, "#ffd95e");
+      dotD(svg, cx, cy);
       labD(svg, cx + 2, cy - 14, "Q");
-      labD(svg, cx + r * k + 10, cy - 10, "R", C.ink, "start");
-      labD(svg, cx + R * k + 12, cy - 8, "S", C.ink, "start");
-      dimD(svg, cx + r * k, cy + 30, cx + R * k, cy + 30, `RS = ${f(30 - r)} cm`, C.red, 0, 20);
-      out.set(`\\text{RS} = ${R} - ${v} \\div 2 = ${f(R - r)}\\text{ cm}`, true,
-        `PQ 是大圓半徑 ${R} cm；QR 是小圓半徑 ${f(r)} cm（直徑 ${v} cm 的一半）。兩個圓同一個圓心，所以 RS 就是大圓半徑減小圓半徑。`,
-        { yes: "RS" });
+      if (step >= 2) {
+        segD(svg, cx - R * k, cy, cx + R * k, cy);
+        dotD(svg, cx - R * k, cy); dotD(svg, cx + r * k, cy); dotD(svg, cx + R * k, cy);
+        labD(svg, cx - R * k - 12, cy - 8, "P", C.ink, "end");
+        labD(svg, cx + r * k + 10, cy - 10, "R", C.ink, "start");
+        labD(svg, cx + R * k + 12, cy - 8, "S", C.ink, "start");
+      }
+      if (step >= 3) {
+        segD(svg, cx, cy, cx + r * k, cy, C.blue, 2.4);
+        labD(svg, cx + r * k / 2, cy - 16, `QR = ${f(r)}`, C.blue);
+        dimD(svg, cx + r * k, cy + 30, cx + R * k, cy + 30, `RS = ${f(30 - r)} cm`, C.red, 0, 20);
+      }
+      if (step === 0) {
+        out.set(`\\text{large circle, centre } Q,\\ R = 30\\text{ cm}`, true,
+          "先認大圓：圓心 Q，半徑 30 cm。小圓稍後畫在同一個圓心上。", { yes: "大圓" });
+      } else if (step === 1) {
+        out.set(`\\text{small diameter } d = ${f(v)}\\text{ cm}`, true,
+          `加上小圓（同一圓心 Q）。小圓直徑 d = ${f(v)} cm，所以小圓半徑 = d ÷ 2。`, { yes: "小圓" });
+      } else if (step === 2) {
+        out.set(`P,Q,R,S\\ \\text{on one diameter}`, true,
+          "直徑上依序是 P、Q、R、S：PQ 是大圓半徑，QR 是小圓半徑，RS 就是剩下的一段。", { yes: "直徑" });
+      } else {
+        out.set(`\\text{RS} = ${R} - ${v} \\div 2 = ${f(R - r)}\\text{ cm}`, true,
+          `PQ 是大圓半徑 ${R} cm；QR 是小圓半徑 ${f(r)} cm（直徑 ${v} cm 的一半）。兩個圓同一個圓心，所以 RS 就是大圓半徑減小圓半徑。`,
+          { yes: "RS" });
+      }
     } else if (id === "q19") {
       /* Three circles each touching the other two: every side of FGH is a radius sum. */
       const rg = v, ro = 8, rb = 24;
@@ -198,16 +221,31 @@ function tangentModel(root, start) {
       const col = ["#8fd18a", "#f5b25a", "#59c3e0"];
       for (let i = 0; i < 3; i++) circleD(svg, P[i][0], P[i][1], all[i] * kk, col[i]);
       const names = ["F", "G", "H"];
-      for (let i = 0; i < 3; i++) { dotD(svg, P[i][0], P[i][1]); labD(svg, P[i][0] - 14, P[i][1] - 6, names[i]); }
-      segD(svg, P[0][0], P[0][1], P[1][0], P[1][1], C.ink, 1.6);
-      segD(svg, P[0][0], P[0][1], P[2][0], P[2][1], C.ink, 1.6);
-      segD(svg, P[1][0], P[1][1], P[2][0], P[2][1], C.ink, 1.6);
-      labD(svg, (P[0][0] + P[1][0]) / 2 - 14, (P[0][1] + P[1][1]) / 2, `${f(FG)}`, C.blue);
-      labD(svg, (P[0][0] + P[2][0]) / 2 + 10, (P[0][1] + P[2][1]) / 2 - 12, `${f(FH)}`, C.pink);
-      labD(svg, (P[1][0] + P[2][0]) / 2, (P[1][1] + P[2][1]) / 2 + 24, `${f(GH)}`, C.green);
-      out.set(`\\text{perimeter} = ${f(FG)} + ${f(FH)} + ${f(GH)} = ${f(FG + FH + GH)}\\text{ cm}`, true,
-        `橙圓半徑 8、綠圓半徑 ${rg}、藍圓直徑 48（半徑 24）。每兩圓相切，所以 FGH 每邊都是一個半徑和：FG = ${f(FG)}、FH = ${f(FH)}、GH = ${f(GH)}。`,
-        { yes: "周界" });
+      if (step >= 1) {
+        for (let i = 0; i < 3; i++) { dotD(svg, P[i][0], P[i][1]); labD(svg, P[i][0] - 14, P[i][1] - 6, names[i]); }
+      }
+      if (step >= 2) {
+        segD(svg, P[0][0], P[0][1], P[1][0], P[1][1], C.ink, 1.6);
+        segD(svg, P[0][0], P[0][1], P[2][0], P[2][1], C.ink, 1.6);
+        segD(svg, P[1][0], P[1][1], P[2][0], P[2][1], C.ink, 1.6);
+        labD(svg, (P[0][0] + P[1][0]) / 2 - 14, (P[0][1] + P[1][1]) / 2, `${f(FG)}`, C.blue);
+        labD(svg, (P[0][0] + P[2][0]) / 2 + 10, (P[0][1] + P[2][1]) / 2 - 12, `${f(FH)}`, C.pink);
+        labD(svg, (P[1][0] + P[2][0]) / 2, (P[1][1] + P[2][1]) / 2 + 24, `${f(GH)}`, C.green);
+      }
+      if (step === 0) {
+        out.set(`\\text{3 mutually tangent circles}`, true,
+          "先認三圓：橙圓半徑 8、綠圓半徑用滑桿改、藍圓直徑 48（半徑 24）。每兩圓都外切。", { yes: "認圓" });
+      } else if (step === 1) {
+        out.set(`F,G,H = \\text{centres}`, true,
+          "標出三個圓心 F、G、H；稍後連線就得到三角形 FGH。", { yes: "圓心" });
+      } else if (step === 2) {
+        out.set(`FG = r+8,\\ FH = r+24,\\ GH = 32`, true,
+          `每兩圓相切，所以每邊都是半徑和：FG = ${f(FG)}、FH = ${f(FH)}、GH = ${f(GH)}。`, { yes: "邊長" });
+      } else {
+        out.set(`\\text{perimeter} = ${f(FG)} + ${f(FH)} + ${f(GH)} = ${f(FG + FH + GH)}\\text{ cm}`, true,
+          `橙圓半徑 8、綠圓半徑 ${rg}、藍圓直徑 48（半徑 24）。每兩圓相切，所以 FGH 每邊都是一個半徑和：FG = ${f(FG)}、FH = ${f(FH)}、GH = ${f(GH)}。`,
+          { yes: "周界" });
+      }
     } else if (id === "q22") {
       /* Traced from pages/p06.jpg per specs/fig-q22.json: O (478.46,204.00), A (478.48,146.11),
        * B (420.58,203.81), C (478.43,261.88), r 57.88 pt. One similarity transform only:
@@ -236,10 +274,31 @@ function tangentModel(root, start) {
           stroke: "#fff", "stroke-width": 3.5, "paint-order": "stroke", "stroke-linejoin": "round",
         });
       }
+
+      /* Teaching highlights (geometry already print-locked above). */
+      if (step >= 1) {
+        segD(svg, px(A), py(A), px(Cc), py(Cc), C.red, 2.6);
+        labD(svg, px(O) + 18 * k, py(O) + 22 * k, `AC = ${f(2 * v)}`, C.red);
+      }
+      if (step >= 2) {
+        segD(svg, px(B), py(B), px(O), py(O), C.blue, 2.6);
+        labD(svg, px(B) + 10 * k, py(O) - 14 * k, `BO = ${f(v)}`, C.blue);
+      }
       const area = (2 * v) * v / 2;
-      out.set(`\\text{area} = \\text{AC} \\times \\text{BO} \\div 2 = ${f(2 * v)} \\times ${f(v)} \\div 2 = ${f(area)}\\text{ cm}^2`, true,
-        `AC 是直徑 = 2 × ${f(v)} = ${f(2 * v)} cm；BO 是半徑 ${f(v)} cm 而且垂直 AC。三角形 ABC 的面積 = 底 × 高 ÷ 2 = ${f(2 * v)} × ${f(v)} ÷ 2 = ${f(area)} cm²。`,
-        { yes: "面積" });
+      if (step === 0) {
+        out.set(`\\text{circle, diameter AC, radius BO}`, true,
+          "先認圖：AC 是直徑，O 是圓心，BO 是半徑；圖上有直角標記。", { yes: "認圖" });
+      } else if (step === 1) {
+        out.set(`\\text{AC} = 2 \\times ${f(v)} = ${f(2 * v)}\\text{ cm}`, true,
+          `AC 是直徑 = 2 × 半徑 = ${f(2 * v)} cm。`, { yes: "AC" });
+      } else if (step === 2) {
+        out.set(`\\text{BO} \\perp \\text{AC},\\ \\text{BO} = ${f(v)}\\text{ cm}`, true,
+          `直角標記表示 BO 垂直 AC，所以三角形 ABC 的高就是半徑 BO = ${f(v)} cm。`, { yes: "高" });
+      } else {
+        out.set(`\\text{area} = \\text{AC} \\times \\text{BO} \\div 2 = ${f(2 * v)} \\times ${f(v)} \\div 2 = ${f(area)}\\text{ cm}^2`, true,
+          `AC 是直徑 = 2 × ${f(v)} = ${f(2 * v)} cm；BO 是半徑 ${f(v)} cm 而且垂直 AC。三角形 ABC 的面積 = 底 × 高 ÷ 2 = ${f(2 * v)} × ${f(v)} ÷ 2 = ${f(area)} cm²。`,
+          { yes: "面積" });
+      }
     } else if (id === "q23") {
       /* Two large and two small circles round a rhombus: every side is R + r. */
       const R = v, r = 9, side = R + r;
@@ -252,16 +311,28 @@ function tangentModel(root, start) {
       const P = [cxx, cyy - dV / 2 * k], Q = [cxx + dH / 2 * k, cyy], Rr = [cxx, cyy + dV / 2 * k], Sp = [cxx - dH / 2 * k, cyy];
       circleD(svg, P[0], P[1], R * k, "#d8e6f8"); circleD(svg, Rr[0], Rr[1], R * k, "#d8e6f8");
       circleD(svg, Q[0], Q[1], r * k, "#f7c27a"); circleD(svg, Sp[0], Sp[1], r * k, "#f7c27a");
-      for (const [a, b] of [[P, Q], [Q, Rr], [Rr, Sp], [Sp, P]]) segD(svg, a[0], a[1], b[0], b[1], C.ink, 1.6);
-      for (const [pt, nm] of [[P, "P"], [Q, "Q"], [Rr, "R"], [Sp, "S"]]) { dotD(svg, pt[0], pt[1]); labD(svg, pt[0] + 10, pt[1] - 8, nm); }
-      labD(svg, (P[0] + Q[0]) / 2 + 12, (P[1] + Q[1]) / 2, `${f(side)}`, C.blue);
-      /* The first line is the question's own arithmetic (84 cm, so side 21 and R = 12) and never
-       * moves; the second line carries what the slider is showing. A single line would print
-       * "84 ÷ 4 = 15" the moment the slider left 12. */
-      out.set(`\\begin{aligned}84 \\div 4 &= 21,\\quad R = 21 - 9 = 12\\text{ cm}\\\\[-2pt] `
-        + `\\text{現在 } R &= ${f(R)}\\text{ cm} \\Rightarrow \\text{周界} = 4 \\times ${f(side)} = ${f(4 * side)}\\text{ cm}\\end{aligned}`, true,
-        `四個圓兩兩相切，所以菱形每邊都是一個大半徑加一個小半徑：${R} + 9 = ${f(side)}。周界 = 4 × ${f(side)} = ${f(4 * side)} cm。`,
-        { yes: "周界" });
+      if (step >= 1) {
+        for (const [pt, nm] of [[P, "P"], [Q, "Q"], [Rr, "R"], [Sp, "S"]]) { dotD(svg, pt[0], pt[1]); labD(svg, pt[0] + 10, pt[1] - 8, nm); }
+      }
+      if (step >= 2) {
+        for (const [a, b] of [[P, Q], [Q, Rr], [Rr, Sp], [Sp, P]]) segD(svg, a[0], a[1], b[0], b[1], C.ink, 1.6);
+        labD(svg, (P[0] + Q[0]) / 2 + 12, (P[1] + Q[1]) / 2, `${f(side)}`, C.blue);
+      }
+      if (step === 0) {
+        out.set(`2\\ \\text{large} + 2\\ \\text{small, mutually tangent}`, true,
+          "先認四圓：兩個大圓、兩個小圓，相鄰都外切。", { yes: "認圓" });
+      } else if (step === 1) {
+        out.set(`P,Q,R,S = \\text{centres}`, true,
+          "標出四個圓心；相鄰圓心距 = 大半徑 + 小半徑。", { yes: "圓心" });
+      } else if (step === 2) {
+        out.set(`\\text{side} = R + 9 = ${f(side)}\\text{ cm}`, true,
+          `菱形每邊 = R + 9 = ${f(side)} cm。周界 84 → 邊 21 → 可求 R。`, { yes: "邊長" });
+      } else {
+        out.set(`\\begin{aligned}84 \\div 4 &= 21,\\quad R = 21 - 9 = 12\\text{ cm}\\\\[-2pt] `
+          + `\\text{現在 } R &= ${f(R)}\\text{ cm} \\Rightarrow \\text{周界} = 4 \\times ${f(side)} = ${f(4 * side)}\\text{ cm}\\end{aligned}`, true,
+          `四個圓兩兩相切，所以菱形每邊都是一個大半徑加一個小半徑：${R} + 9 = ${f(side)}。周界 = 4 × ${f(side)} = ${f(4 * side)} cm。`,
+          { yes: "周界" });
+      }
     } else if (id === "q24") {
       /* Traced from pages/p06.jpg at 3.0003 px/pt. Circles: Z (404.87,667.41) r 34,
        * Y (435.60,626.52) r 17, X (490.06,667.46) r 51 - centres and radii both from
@@ -334,9 +405,29 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
         S("circle", { cx: X(px1), cy: Y(py1), r: 2.5 * sc, fill: C.ink, stroke: "#fff", "stroke-width": 1.5 }, svg);
         labD(svg, X(lx), Y(ly) + 5, nm);
       }
-      out.set(`\\text{square} = ${v} \\times ${v} = ${f(v * v)}\\text{ cm}^2`, true,
-        `兩圓相切，所以圓心距 = 兩個半徑的和：XY = 大圓半徑 + 小圓半徑 = 20 cm。三角形 XYZ 周界 60 cm，所以 XZ + YZ = 40 cm；XZ 和 YZ 合起來 = XY 再加 2 個中圓半徑 = 20 + 2 × 中圓半徑，所以 2 × 中圓半徑 = 20，中圓半徑 = 10 cm。陰影正方形的邊 = 中圓半徑 = 10 cm，面積 = 10 × 10 = 100 cm²。印刷圖只是示意，邊長以計算為準。`,
-        { yes: "面積" });
+      /* Teaching overlays — full print-locked figure already drawn. */
+      if (step >= 1) {
+        segD(svg, X(Xp[0]), Y(Xp[1]), X(Yp[0]), Y(Yp[1]), C.red, 2.6);
+        labD(svg, (X(Xp[0]) + X(Yp[0])) / 2 + 12, (Y(Xp[1]) + Y(Yp[1])) / 2 - 10, `XY = 20`, C.red);
+      }
+      if (step >= 2) {
+        S("polygon", { points: sqPts, fill: "none", stroke: C.blue, "stroke-width": 2.4 }, svg);
+        labD(svg, (X(sq[0][0]) + X(sq[2][0])) / 2, (Y(sq[0][1]) + Y(sq[2][1])) / 2, `邊 = ${f(v)}`, C.blue);
+      }
+      if (step === 0) {
+        out.set(`\\text{three mutually tangent circles + shaded square}`, true,
+          "先認圖：三圓兩兩相切，陰影是正方形。", { yes: "認圖" });
+      } else if (step === 1) {
+        out.set(`\\text{XY} = r_X + r_Y = 20\\text{ cm}`, true,
+          "XY 是大圓與小圓的圓心距 = 兩半徑之和 = 20 cm。", { yes: "XY" });
+      } else if (step === 2) {
+        out.set(`\\text{mid radius } r_Z = 10\\text{ cm}`, true,
+          "三角形周界 60 → XZ+YZ = 40；又 XZ+YZ = XY + 2r_Z → r_Z = 10。陰影正方形邊 = r_Z。", { yes: "中圓" });
+      } else {
+        out.set(`\\text{square} = ${v} \\times ${v} = ${f(v * v)}\\text{ cm}^2`, true,
+          `兩圓相切，所以圓心距 = 兩個半徑的和：XY = 大圓半徑 + 小圓半徑 = 20 cm。三角形 XYZ 周界 60 cm，所以 XZ + YZ = 40 cm；XZ 和 YZ 合起來 = XY 再加 2 個中圓半徑 = 20 + 2 × 中圓半徑，所以 2 × 中圓半徑 = 20，中圓半徑 = 10 cm。陰影正方形的邊 = 中圓半徑 = 10 cm，面積 = 10 × 10 = 100 cm²。印刷圖只是示意，邊長以計算為準。`,
+          { yes: "面積" });
+      }
     } else if (id === "q25") {
       /* Traced element by element from pages/p07.jpg. The printed figure is not symmetric: big
        * circle O r 64 pt; small circles P r 19.1, Q r 17.5, S r 19.0, R r 19.0 whose centres sit
@@ -388,9 +479,29 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
       }
       cross(M[0], M[1], 5.3 * sc);
       labD(svg, M[0] + 2.3 * sc, M[1] + 13.5 * sc, "M");
-      out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
+      /* Teaching overlays — print-locked figure already drawn. */
+      if (step >= 1) {
+        segD(svg, ox, oy, M[0], M[1], C.red, 2.6);
+        labD(svg, ox + 14 * sc, (oy + M[1]) / 2, `OM = ${f(R)}`, C.red);
+      }
+      if (step >= 2) {
+        segD(svg, P[0], P[1], Rr[0], Rr[1], C.blue, 2.6);
+        labD(svg, (P[0] + Rr[0]) / 2 + 12, (P[1] + Rr[1]) / 2, `PR = ${f(2 * R)}`, C.blue);
+      }
+      if (step === 0) {
+        out.set(`\\text{square PQRS, centre O, M on rim}`, true,
+          "先認圖：大正方形 PQRS，O 是中心；四個小圓在頂點；M 在大圓周上。", { yes: "認圖" });
+      } else if (step === 1) {
+        out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm}`, true,
+          `P、M 到 O 的距離相同，都是大圓半徑，所以 PO = OM = ${f(R)} cm。`, { yes: "PO=OM" });
+      } else if (step === 2) {
+        out.set(`\\text{PR is a diameter through O}`, true,
+          "P、O、R 共線，所以 PR 是直徑 = 2 × OM。", { yes: "直徑" });
+      } else {
+        out.set(`\\text{PO} = \\text{OM} = ${f(R)}\\text{ cm},\\qquad \\text{PR} = 2 \\times ${f(R)} = ${f(2 * R)}\\text{ cm}`, true,
 `O 是正方形 PQRS 的中心，P、Q、R、S 到 O 的距離都是對角線的一半，所以 OP = OR。M 到 O 的距離與 P 到 O 的距離相同，所以 PO = OM = ${f(R)} cm。PR 穿過 O，是正方形的一條對角線 = ${f(R)} × 2 = ${f(2 * R)} cm。`,
-        { yes: "PO, PR" });
+          { yes: "PO, PR" });
+      }
     } else if (id === "q29") {
       /* From books/p5m07b/specs/fig-q29.json (maths-lead W133). Printed: two equal squares
        * s = 72 pt sharing V, T-V-U one straight -45.08 deg line, and the two circles are the
@@ -520,7 +631,11 @@ const Zp = [404.87, 667.41], Yp = [435.60, 626.52], Xp = [490.06, 667.46], Wp = 
   sync();
   /* q24 has no slider, so only the canvas and the readout are appended for it. */
   const ctl = SLIDERS[id] ? SLIDERS[id].el : null;
-  root.append(...(ctl ? [svg, ctl, out.el] : [svg, out.el]));
+  const parts = [svg];
+  if (bar) parts.push(bar.el);
+  if (ctl) parts.push(ctl);
+  parts.push(out.el);
+  root.append(...parts);
   again();
 }
 
@@ -1106,8 +1221,13 @@ function q21FourInSquare(root) {
   ));
   const svg = scene(560, 340);
   const out = readout();
-  const bar = stepBar(3, () => again());
+  const bar = stepBar(4, () => again());
   const aSlider = slider({ label: "正方形面積（cm²）", min: 36, max: 196, step: 4, value: 100, play: false });
+  const quick = buttonRow([
+    ["100", () => { aSlider.set(100); again(); }],
+    ["64", () => { aSlider.set(64); again(); }],
+    ["144", () => { aSlider.set(144); again(); }],
+  ]);
 
   function again() {
     const area = aSlider.get();
@@ -1130,25 +1250,36 @@ function q21FourInSquare(root) {
       [left + R, top + 3 * R],
       [left + 3 * R, top + 3 * R],
     ];
-    for (const [cx, cy] of centres) circleD(svg, cx, cy, R, "#f7c27a");
-
     if (step >= 1) {
+      for (const [cx, cy] of centres) circleD(svg, cx, cy, R, "#f7c27a");
+    }
+
+    if (step >= 2) {
       segD(svg, left, top - 16, left + Slen, top - 16, C.blue, 2);
       labD(svg, left + Slen / 2, top - 28, `邊 = √${fmt(area)} = ${fmt(side)}`, C.blue);
     }
-    if (step >= 2) {
+    if (step >= 3) {
       // one row of two diameters
       segD(svg, left, top + R, left + Slen, top + R, C.green, 2.5);
       labD(svg, left + Slen / 2, top + R - 14, `邊 = 2 × 直徑`, C.green);
     }
+    if (step >= 4) {
+      // highlight one diameter on the top-left circle
+      const [cx0, cy0] = centres[0];
+      segD(svg, cx0 - R, cy0, cx0 + R, cy0, C.red, 2.8);
+      labD(svg, cx0, cy0 + R + 18, `直徑 = ${fmt(d)}`, C.red);
+    }
 
     if (step === 0) {
       out.set(`\\text{面積} = ${fmt(area)}\\text{ cm}^2`, true,
-        "4 個一樣的圓排成 2×2，貼著正方形的邊，相鄰圓亦相切。", { yes: "認圖" });
+        "先認正方形；四個一樣的圓稍後排成 2×2，貼著邊且相鄰相切。", { yes: "正方形" });
     } else if (step === 1) {
+      out.set(`4\\ \\text{equal circles in a } 2\\times 2`, true,
+        "4 個一樣的圓排成 2×2，貼著正方形的邊，相鄰圓亦相切。", { yes: "認圓" });
+    } else if (step === 2) {
       out.set(`\\text{邊} = \\sqrt{${fmt(area)}} = ${fmt(side)}\\text{ cm}`, true,
         "正方形面積 = 邊 × 邊。", { yes: "邊 10" });
-    } else if (step === 2) {
+    } else if (step === 3) {
       out.set(`\\text{邊} = 2 \\times \\text{直徑}`, true,
         "橫向兩個直徑剛好等於正方形的邊。", { yes: "2d" });
     } else {
@@ -1158,18 +1289,10 @@ function q21FourInSquare(root) {
   }
 
   aSlider.on(again);
-  root.append(svg, bar.el, aSlider.el, out.el);
+  root.append(svg, bar.el, aSlider.el, quick, out.el);
   again();
 }
 
-/* ------------------------------------------------------------------ *
- * q26: 2 large + 2 small circles; join centres → trapezium.
- * Print lock (p07 yellow fills): small r≈55 px, large r≈86 px (ratio ≈1.56);
- * small centres y≈90, large y≈236; both pairs externally tangent.
- * Widget uses equal pairs + external tangency (topology), not letter ink.
- * Centres: TL/TR small, BL/BR large. Letter-free print — we label centres
- * only in teaching steps as A B C D for the quadrilateral.
- * ------------------------------------------------------------------ */
 function q26TrapeziumCentres(root) {
   root.append(question(
     "兩個一樣的大圓、兩個一樣的小圓；把四個圓心連起來，這個四邊形是什麼？",
