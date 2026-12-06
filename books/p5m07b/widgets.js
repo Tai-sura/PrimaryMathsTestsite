@@ -797,8 +797,9 @@ function shadedRhombus(root) {
       "Shaded perimeter $= 4r$ (four radii).",
     ],
   ));
-  /* Taller canvas: print AB is ~37° CW, so figure needs vertical room. */
-  const svg = scene(B7W, 420);
+  /* Canvas sized to the rotated figure with modest pad — avoid the old
+   * 560×420 cream sea that made the same equilateral look "fallen". */
+  const svg = scene(B7W, 400);
   const ctl = slider({ label: "半徑 r（cm）", min: 4, max: 14, step: 1, value: 8 });
   const out = readout();
   const quick = buttonRow([
@@ -811,31 +812,44 @@ function shadedRhombus(root) {
   function draw() {
     clear(svg);
     const peri = 4 * r;
-    const k = 180 / Math.max(2.2 * r, 1);
-    const cx = 280, cy = 210;
-    /* Print lock (p04 q16 crop): AB from fitted centre dots / ink rims =
-     * atan2(dy,dx) = +37.1° in screen coords (y down ⇒ clockwise from +x).
-     * User hint "10–20° CW" was direction only; measured angle wins.
-     * White rims, green rhombus; A letter LEFT of A, B RIGHT of B (page dirs).
-     * No on-canvas size label / radius spoke on the print base. */
-    const ang = 37.1 * Math.PI / 180;
-    const A = [cx - (r * k) / 2 * Math.cos(ang), cy - (r * k) / 2 * Math.sin(ang)];
-    const B = [cx + (r * k) / 2 * Math.cos(ang), cy + (r * k) / 2 * Math.sin(ang)];
-    S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "#fff", stroke: C.ink, "stroke-width": 2.2 }, svg);
-    S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "#fff", stroke: C.ink, "stroke-width": 2.2 }, svg);
+    /* Print lock (p04 single-figure crop, t31u remasure):
+     * Centre-dots A/B (NOT letter glyphs): AB atan2 = +37.07° CW.
+     * Green edge-fit verts = same equilateral (UD/AB=1.732, ∠B=120°) inset
+     * ~2 px from centre-dots; PCA long-diag ≈127° on both print & widget.
+     * t30u rejection was presentation: small figure in empty canvas + round
+     * linejoin blunted the wide ∠B Tai marked. Fix: larger scale, tight
+     * frame, miter joins. Geometry stays rigid equilateral on centre-dots. */
+    const ang = 37.07 * Math.PI / 180;
+    const k = 210 / Math.max(2.2 * r, 1);   // larger than t30u (180) so figure fills
+    const half = (r * k) / 2;
+    /* Place mid of AB at canvas centre; pad for r around furthest vertex. */
+    const cx = 280, cy = 200;
+    const A = [cx - half * Math.cos(ang), cy - half * Math.sin(ang)];
+    const B = [cx + half * Math.cos(ang), cy + half * Math.sin(ang)];
     const dx = B[0] - A[0], dy = B[1] - A[1];
+    /* Screen y↓: +θ = CW. ±60° from AB → equilateral U/D (UD = r√3). */
     const rot = (px, py, a) => [
       A[0] + px * Math.cos(a) - py * Math.sin(a),
       A[1] + px * Math.sin(a) + py * Math.cos(a),
     ];
     const U = rot(dx, dy, -Math.PI / 3);
     const D = rot(dx, dy, Math.PI / 3);
+    /* Paint order (t32u): fills first, then BOTH complete circle strokes with
+     * fill:none ON TOP — otherwise B's opaque white fill hides A's rim through
+     * disk B (the arc that must pass through centre-dot B). Same for B through A.
+     * Print shows hollow complete circles; rhombus fill sits under the rims. */
+    S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "#fff", stroke: "none" }, svg);
+    S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "#fff", stroke: "none" }, svg);
     S("path", {
       d: `M${A[0]},${A[1]} L${U[0]},${U[1]} L${B[0]},${B[1]} L${D[0]},${D[1]} Z`,
-      fill: "#87c774", stroke: C.ink, "stroke-width": 1.8,
+      fill: "#87c774", stroke: C.ink, "stroke-width": 1.5,
+      "stroke-linejoin": "miter", "stroke-miterlimit": 8,
     }, svg);
+    S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
+    S("circle", { cx: B[0], cy: B[1], r: r * k, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
+    /* Dots/letters last so they sit on the strokes at the centres. */
     dotD(svg, A[0], A[1]);
-    labD(svg, A[0] - 16, A[1] + 4, "A", C.ink, "end");  /* print: letter left of A */
+    labD(svg, A[0] - 16, A[1] + 4, "A", C.ink, "end");
     dotD(svg, B[0], B[1]);
     labD(svg, B[0] + 14, B[1] + 5, "B", C.ink, "start");
     const ok = Math.abs(r - 8) < 1e-9;
@@ -1085,22 +1099,23 @@ function q26TrapeziumCentres(root) {
 
   function again() {
     const r = rSlider.get();
-    // Print lock (p07): R/r ≈ 1.562; external tangency (dist = R+r / 2r / 2R).
-    // Fills stroke-free then stroked — no white crescent at contacts.
-    const R = r * 1.562;
+    /* Print lock (p07 yellow-fill crop): R/r ≈ 1.56 from fill radii.
+     * Exact external-tangency isosceles trapezium of centres:
+     *   AB_small = 2r,  DC_large = 2R,  AD = BC = R+r,
+     *   height = 2√(Rr)   ← NOT (R+r); the latter left blue-V gaps
+     *                       because small/large are horizontally offset.
+     * No PULL, no yellow seal patches. Fills at exact r; strokes inset by
+     * sw/2 so dark rims cannot open a blue-V cusp or bite the contacts. */
+    const R = r * 1.56;
     const step = bar.get();
     const PX = 14;
     const rs = r * PX, Rl = R * PX;
     const midX = 280;
-    /* Print lock (p07 yellow-fill edges): fill-edge min gap ≈ 3–4 px with
-     * dark stroke bridging; centre_dist − (R+r) ≈ +6–8 on fill fits (r under-
-     * estimated). Widget: pull centres together by 6 px and draw strokes THEN
-     * fills so yellow covers the dark junction — reads as "貼到一起". */
-    const PULL = 10;                        // px embed so fills meet (print looks 貼實)
-    const topY = 70, botY = topY + (rs + Rl) - PULL;
+    const h = 2 * Math.sqrt(rs * Rl);       // exact external-tangency height
+    const topY = 78, botY = topY + h;
     const TL = [midX - rs, topY], TR = [midX + rs, topY];
     const BL = [midX - Rl, botY], BR = [midX + Rl, botY];
-    const pad = 16;
+    const pad = 18;
     const rx0 = BL[0] - Rl - pad, ry0 = TL[1] - rs - pad;
     const rx1 = BR[0] + Rl + pad, ry1 = BL[1] + Rl + pad;
     clear(svg);
@@ -1110,18 +1125,15 @@ function q26TrapeziumCentres(root) {
     }, svg);
     const YEL = "#ffe08a";
     const circles = [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]];
+    /* Exact external-tangency centres ⇒ fill exteriors just touch.
+     * Stroke is INSET (r − sw/2) so the dark rim sits inside the yellow and
+     * cannot open a blue-V cusp or dark bite at the four contacts. */
+    const SW = 1.5;
     for (const [cx, cy, rr] of circles) {
       S("circle", { cx, cy, r: rr, fill: YEL, stroke: "none" }, svg);
     }
     for (const [cx, cy, rr] of circles) {
-      S("circle", { cx, cy, r: rr, fill: "none", stroke: C.ink, "stroke-width": 1.5 }, svg);
-    }
-    /* Seal outer cusps at small↔large joins (and same-row touches): print yellow
-     * reads continuous; dual circle strokes otherwise leave a dark notch. */
-    const seal = 9;
-    for (const [a, b] of [[TL, BL], [TR, BR], [TL, TR], [BL, BR]]) {
-      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-      S("circle", { cx: mx, cy: my, r: seal, fill: YEL, stroke: "none" }, svg);
+      S("circle", { cx, cy, r: Math.max(0.5, rr - SW / 2), fill: "none", stroke: C.ink, "stroke-width": SW }, svg);
     }
 
     if (step >= 1) {
@@ -1135,7 +1147,6 @@ function q26TrapeziumCentres(root) {
         d: `M${TL[0]},${TL[1]} L${TR[0]},${TR[1]} L${BR[0]},${BR[1]} L${BL[0]},${BL[1]} Z`,
         fill: "rgba(255,200,80,0.22)", stroke: C.amber, "stroke-width": 2.6,
       }, svg);
-      // re-dot on top
       for (const pt of [TL, TR, BR, BL]) dotD(svg, pt[0], pt[1]);
     }
     if (step >= 3) {
@@ -1147,7 +1158,7 @@ function q26TrapeziumCentres(root) {
 
     if (step === 0) {
       out.set(`r = ${fmt(r)}\\text{ cm},\\quad R \\approx ${fmt(R)}\\text{ cm}`, true,
-        "上面兩個小圓一樣大、下面兩個大圓一樣大；細圓貼住大圓（印刷相接處黃填連續）。", { yes: "認圖" });
+        "上面兩個小圓一樣大、下面兩個大圓一樣大；四邊外切（圓心距 2r／2R／R+r，高 2√(Rr)）。", { yes: "認圖" });
     } else if (step === 1) {
       out.set(`A,B = \\text{小圓心},\\quad D,C = \\text{大圓心}`, true,
         "標出四個圓心（教學用字母；印刷圖只有圓，沒有字母）。", { yes: "圓心" });
