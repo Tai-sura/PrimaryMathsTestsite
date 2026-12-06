@@ -797,7 +797,8 @@ function shadedRhombus(root) {
       "Shaded perimeter $= 4r$ (four radii).",
     ],
   ));
-  const svg = scene(B7W, B7H);
+  /* Taller canvas: print AB is ~37° CW, so figure needs vertical room. */
+  const svg = scene(B7W, 420);
   const ctl = slider({ label: "半徑 r（cm）", min: 4, max: 14, step: 1, value: 8 });
   const out = readout();
   const quick = buttonRow([
@@ -811,11 +812,13 @@ function shadedRhombus(root) {
     clear(svg);
     const peri = 4 * r;
     const k = 180 / Math.max(2.2 * r, 1);
-    const cx = 280, cy = 175;
-    /* Print lock (p04 q16): white-fill rims, green rhombus; AB nearly level;
-     * A letter LEFT of left centre, B letter RIGHT of right centre.
+    const cx = 280, cy = 210;
+    /* Print lock (p04 q16 crop): AB from fitted centre dots / ink rims =
+     * atan2(dy,dx) = +37.1° in screen coords (y down ⇒ clockwise from +x).
+     * User hint "10–20° CW" was direction only; measured angle wins.
+     * White rims, green rhombus; A letter LEFT of A, B RIGHT of B (page dirs).
      * No on-canvas size label / radius spoke on the print base. */
-    const ang = 4 * Math.PI / 180;
+    const ang = 37.1 * Math.PI / 180;
     const A = [cx - (r * k) / 2 * Math.cos(ang), cy - (r * k) / 2 * Math.sin(ang)];
     const B = [cx + (r * k) / 2 * Math.cos(ang), cy + (r * k) / 2 * Math.sin(ang)];
     S("circle", { cx: A[0], cy: A[1], r: r * k, fill: "#fff", stroke: C.ink, "stroke-width": 2.2 }, svg);
@@ -1089,7 +1092,12 @@ function q26TrapeziumCentres(root) {
     const PX = 14;
     const rs = r * PX, Rl = R * PX;
     const midX = 280;
-    const topY = 70, botY = topY + (rs + Rl);
+    /* Print lock (p07 yellow-fill edges): fill-edge min gap ≈ 3–4 px with
+     * dark stroke bridging; centre_dist − (R+r) ≈ +6–8 on fill fits (r under-
+     * estimated). Widget: pull centres together by 6 px and draw strokes THEN
+     * fills so yellow covers the dark junction — reads as "貼到一起". */
+    const PULL = 10;                        // px embed so fills meet (print looks 貼實)
+    const topY = 70, botY = topY + (rs + Rl) - PULL;
     const TL = [midX - rs, topY], TR = [midX + rs, topY];
     const BL = [midX - Rl, botY], BR = [midX + Rl, botY];
     const pad = 16;
@@ -1100,15 +1108,20 @@ function q26TrapeziumCentres(root) {
       x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0,
       fill: "#cfe0f0", stroke: C.ink, "stroke-width": 1.6,
     }, svg);
-    /* Fill radius +1.2 px so external contacts merge into continuous yellow
-     * (print has no white crescent); stroke stays on the true rim. */
     const YEL = "#ffe08a";
-    const FAT = 1.2;
-    for (const [cx, cy, rr] of [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]]) {
-      S("circle", { cx, cy, r: rr + FAT, fill: YEL, stroke: "none" }, svg);
+    const circles = [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]];
+    for (const [cx, cy, rr] of circles) {
+      S("circle", { cx, cy, r: rr, fill: YEL, stroke: "none" }, svg);
     }
-    for (const [cx, cy, rr] of [[TL[0], TL[1], rs], [TR[0], TR[1], rs], [BL[0], BL[1], Rl], [BR[0], BR[1], Rl]]) {
-      S("circle", { cx, cy, r: rr, fill: "none", stroke: C.ink, "stroke-width": 1.6 }, svg);
+    for (const [cx, cy, rr] of circles) {
+      S("circle", { cx, cy, r: rr, fill: "none", stroke: C.ink, "stroke-width": 1.5 }, svg);
+    }
+    /* Seal outer cusps at small↔large joins (and same-row touches): print yellow
+     * reads continuous; dual circle strokes otherwise leave a dark notch. */
+    const seal = 9;
+    for (const [a, b] of [[TL, BL], [TR, BR], [TL, TR], [BL, BR]]) {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      S("circle", { cx: mx, cy: my, r: seal, fill: YEL, stroke: "none" }, svg);
     }
 
     if (step >= 1) {
@@ -1134,7 +1147,7 @@ function q26TrapeziumCentres(root) {
 
     if (step === 0) {
       out.set(`r = ${fmt(r)}\\text{ cm},\\quad R \\approx ${fmt(R)}\\text{ cm}`, true,
-        "上面兩個小圓一樣大、下面兩個大圓一樣大；相鄰圓外切。", { yes: "認圖" });
+        "上面兩個小圓一樣大、下面兩個大圓一樣大；細圓貼住大圓（印刷相接處黃填連續）。", { yes: "認圖" });
     } else if (step === 1) {
       out.set(`A,B = \\text{小圓心},\\quad D,C = \\text{大圓心}`, true,
         "標出四個圓心（教學用字母；印刷圖只有圓，沒有字母）。", { yes: "圓心" });
