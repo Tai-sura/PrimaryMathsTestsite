@@ -1238,7 +1238,9 @@ function q21FourInSquare(root) {
     const PX = 18;
     const Slen = side * PX;
     const R = r * PX;
-    const left = (560 - Slen) / 2, top = 28;
+    /* Top margin ≥ 48 so side dim + label (at top-28 / top-16) stay inside viewBox
+     * 0…340 — enrichment put the label at y=0 and the SVG clipped it. */
+    const left = (560 - Slen) / 2, top = 52;
     clear(svg);
     S("rect", {
       x: left, y: top, width: Slen, height: Slen,
@@ -1256,7 +1258,7 @@ function q21FourInSquare(root) {
 
     if (step >= 2) {
       segD(svg, left, top - 16, left + Slen, top - 16, C.blue, 2);
-      labD(svg, left + Slen / 2, top - 28, `邊 = √${fmt(area)} = ${fmt(side)}`, C.blue);
+      labD(svg, left + Slen / 2, top - 26, `邊 = √${fmt(area)} = ${fmt(side)}`, C.blue);
     }
     if (step >= 3) {
       // one row of two diameters
