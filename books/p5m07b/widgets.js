@@ -1257,8 +1257,13 @@ function q21FourInSquare(root) {
     }
 
     if (step >= 2) {
+      /* Side marks on two edges + area as side x side. Do not teach square roots (not in P5). */
+      const sLab = fmt(side);
       segD(svg, left, top - 16, left + Slen, top - 16, C.blue, 2);
-      labD(svg, left + Slen / 2, top - 26, `邊 = √${fmt(area)} = ${fmt(side)}`, C.blue);
+      labD(svg, left + Slen / 2, top - 26, sLab, C.blue);
+      segD(svg, left - 16, top, left - 16, top + Slen, C.blue, 2);
+      labD(svg, left - 28, top + Slen / 2, sLab, C.blue);
+      labD(svg, left + Slen + 14, top + 18, `${sLab} × ${sLab} = ${fmt(area)}`, C.blue, "start");
     }
     if (step >= 3) {
       // one row of two diameters
@@ -1279,8 +1284,8 @@ function q21FourInSquare(root) {
       out.set(`4\\ \\text{equal circles in a } 2\\times 2`, true,
         "4 個一樣的圓排成 2×2，貼著正方形的邊，相鄰圓亦相切。", { yes: "認圓" });
     } else if (step === 2) {
-      out.set(`\\text{邊} = \\sqrt{${fmt(area)}} = ${fmt(side)}\\text{ cm}`, true,
-        "正方形面積 = 邊 × 邊。", { yes: "邊 10" });
+      out.set(`${fmt(side)} \\times ${fmt(side)} = ${fmt(area)}\\text{ cm}^2`, true,
+        "正方形面積 = 邊 × 邊。", { yes: "邊×邊" });
     } else if (step === 3) {
       out.set(`\\text{邊} = 2 \\times \\text{直徑}`, true,
         "橫向兩個直徑剛好等於正方形的邊。", { yes: "2d" });
